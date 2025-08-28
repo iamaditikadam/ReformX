@@ -1,8 +1,8 @@
 //
-//  ContentView.swift
+//  UserDetailsView.swift
 //  ReformX
 //
-//  Styled form (simplified palette)
+//  Renamed from ContentView to reflect user details intake screen
 //
 
 import SwiftUI
@@ -74,7 +74,7 @@ private struct DropdownCard: View {
     }
 }
 
-struct ContentView: View {
+struct UserDetailsView: View {
     @State private var age = ""
     @State private var heightCm = ""
     @State private var heightFeet = ""
@@ -105,14 +105,19 @@ struct ContentView: View {
                         .padding(.horizontal, 20)
                     
                     // Form
-                                        VStack(spacing: 20) {
-                                            VStack(alignment: .leading, spacing: 8) {
-                                                Text("How old are you?")
-                                                    .font(.system(size: 16, weight: .bold))
-                                                    .foregroundColor(.black)
-                                                CardTextField(placeholder: "Enter age", text: $age, keyboard: .numberPad)
-                                            }
-                                            .padding(.horizontal, 20)
+                    VStack(spacing: 20) {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("How old are you?")
+                                .font(.system(size: 16, weight: .bold))
+                                .foregroundColor(.black)
+                            CardTextField(placeholder: "Enter age", text: $age, keyboard: .numberPad)
+                                .onChange(of: age) { _, newValue in
+                                    let digitsOnly = newValue.filter { $0.isNumber }
+                                    if digitsOnly != newValue { age = digitsOnly }
+                                    if let val = Int(digitsOnly), val > 120 { age = "120" }
+                                }
+                        }
+                        .padding(.horizontal, 20)
                         
                         // Height
                         VStack(alignment: .leading, spacing: 8) {
@@ -122,11 +127,37 @@ struct ContentView: View {
                             HStack(spacing: 12) {
                                 if heightUnit == "cms" {
                                     CardTextField(placeholder: "cm", text: $heightCm, keyboard: .numberPad)
+                                        .onChange(of: heightCm) { _, newValue in
+                                            let digitsOnly = newValue.filter { $0.isNumber }
+                                            if digitsOnly != newValue { heightCm = digitsOnly }
+                                            if let cm = Int(digitsOnly), cm > 272 { heightCm = "272" }
+                                        }
                                         .frame(width: 140, alignment: .leading)
                                 } else {
                                     CardTextField(placeholder: "feet", text: $heightFeet, keyboard: .numberPad)
+                                        .onChange(of: heightFeet) { _, newValue in
+                                            let digitsOnly = newValue.filter { $0.isNumber }
+                                            if digitsOnly != newValue { heightFeet = digitsOnly }
+                                            if let ft = Int(digitsOnly), ft > 8 { heightFeet = "8" }
+                                            // If feet is 8, ensure inches doesn't exceed 11 (overall cap ~8'11")
+                                            if heightFeet == "8", let inchesVal = Int(heightInches), inchesVal > 11 {
+                                                heightInches = "11"
+                                            }
+                                        }
                                         .frame(width: 80, alignment: .leading)
                                     CardTextField(placeholder: "inches", text: $heightInches, keyboard: .numberPad)
+                                        .onChange(of: heightInches) { _, newValue in
+                                            let digitsOnly = newValue.filter { $0.isNumber }
+                                            if digitsOnly != newValue { heightInches = digitsOnly }
+                                            if let inchesVal = Int(digitsOnly) {
+                                                if inchesVal > 11 { heightInches = "11" }
+                                                if inchesVal < 0 { heightInches = "0" }
+                                            }
+                                            // If feet is 8, cap inches to 11
+                                            if heightFeet == "8", let inchesVal = Int(heightInches), inchesVal > 11 {
+                                                heightInches = "11"
+                                            }
+                                        }
                                         .frame(width: 80, alignment: .leading)
                                 }
                                 
@@ -215,21 +246,21 @@ struct ContentView: View {
                         }
                         .padding(.horizontal, 20)
                         
-                    // Dropdowns
-                                               DropdownCard(title: "Gender", value: $selectedGender, options: genders)
-                                                   .padding(.horizontal, 20)
-                                               DropdownCard(title: "How often you workout", value: $selectedWorkoutFrequency, options: workoutFrequencies)
-                                                   .padding(.horizontal, 20)
-                                               DropdownCard(title: "What is your goal?", value: $selectedGoal, options: goals)
-                                                   .padding(.horizontal, 20)
-                                           }
-                                       }
-                                       .padding(.top, 40)
-                                       
-                                       Spacer()
+                        // Dropdowns
+                        DropdownCard(title: "Gender", value: $selectedGender, options: genders)
+                            .padding(.horizontal, 20)
+                        DropdownCard(title: "How often you workout", value: $selectedWorkoutFrequency, options: workoutFrequencies)
+                            .padding(.horizontal, 20)
+                        DropdownCard(title: "What is your goal?", value: $selectedGoal, options: goals)
+                            .padding(.horizontal, 20)
+                    }
+                }
+                .padding(.top, 40)
+                
+                Spacer()
                 
                 // Bottom button
-                Button(action: { print("Form submitted!") }) {
+                NavigationLink(destination: HomeView()) {
                     Text("Let begin !")
                         .font(.system(size: 18, weight: .bold))
                         .foregroundColor(.white)
@@ -249,5 +280,7 @@ struct ContentView: View {
 }
 
 #Preview {
-    ContentView()
+    UserDetailsView()
 }
+
+

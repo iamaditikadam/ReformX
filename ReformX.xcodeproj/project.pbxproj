@@ -45,6 +45,11 @@
 			path = ReformXUITests;
 			sourceTree = "<group>";
 		};
+		E036F8512E60A11D007E1994 /* Assets */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Assets;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -77,6 +82,7 @@
 			children = (
 				E03018F02E5E049400C7FF3F /* ReformX */,
 				E03018FE2E5E049700C7FF3F /* ReformXTests */,
+				E036F8512E60A11D007E1994 /* Assets */,
 				E03019082E5E049700C7FF3F /* ReformXUITests */,
 				E03018EF2E5E049400C7FF3F /* Products */,
 			);
@@ -109,6 +115,7 @@
 			);
 			fileSystemSynchronizedGroups = (
 				E03018F02E5E049400C7FF3F /* ReformX */,
+				E036F8512E60A11D007E1994 /* Assets */,
 			);
 			name = ReformX;
 			packageProductDependencies = (
