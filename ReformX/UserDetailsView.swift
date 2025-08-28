@@ -67,7 +67,7 @@ private struct DropdownCard: View {
                                 .stroke(Color.black.opacity(0.6), lineWidth: 1)
                         )
                 )
-                .shadow(color: .black.opacity(0.08), radius: 6, x: 0, y: 3)
+                .shadow(color: Color.black.opacity(0.08), radius: 6, x: 0, y: 3)
                 .frame(height: controlHeight)
             }
         }
