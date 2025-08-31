@@ -2,7 +2,7 @@
 
 A SwiftUI-based iOS application that helps users track their fitness journey, log calories, and manage workout routines with a beautiful, animated interface.
 
-## 🏗️ App Architecture
+##  App Architecture
 
 ### Core Structure
 - **ReformXApp.swift** - Main app entry point, launches UserDetailsView
@@ -20,7 +20,7 @@ UserDetailsView (Setup) → HomeView (Dashboard) → Feature Pages
                             [Workout, Log Calories, Meals, Profile]
 ```
 
-## 🎨 UI Components
+## UI Components
 
 ### Custom Components
 - **RoundedCorners** - Custom shape for partial corner rounding
@@ -37,7 +37,7 @@ UserDetailsView (Setup) → HomeView (Dashboard) → Feature Pages
 - **Spacing:** 8px grid system
 - **Shadows:** Subtle depth with opacity variations
 
-## 🚀 Features
+## Features
 
 ### 1. User Setup (UserDetailsView)
 - Age, height, weight input with validation
@@ -68,7 +68,7 @@ UserDetailsView (Setup) → HomeView (Dashboard) → Feature Pages
 - Custom meal addition
 - Detailed meal views
 
-## 🔧 Technical Implementation
+## Technical Implementation
 
 ### State Management
 - `@State` for local view state
@@ -109,7 +109,7 @@ struct Meal: Identifiable {
 }
 ```
 
-## 📱 Screenshots & Features
+## Screenshots & Features
 
 ### Setup Flow
 - One-time user information collection
@@ -126,25 +126,25 @@ struct Meal: Identifiable {
 - Consistent design language
 - Smooth dismiss animations
 
-## 🛠️ Development Requirements Met
+## Development Requirements Met
 
-### ✅ SwiftUI Layouts
+### SwiftUI Layouts
 - All views use proper SwiftUI layouts
 - Custom components built with SwiftUI
 - Responsive design with proper constraints
 
-### ✅ Custom Layouts
+### Custom Layouts
 - Custom bottom navigation bar
 - Custom shape components
 - Custom animation systems
 - Custom component architecture
 
-### ✅ Data Structures
+### Data Structures
 - In-memory data management
 - Struct-based data models
 - No external databases or iCloud
 
-### ✅ Connected Screens
+### Connected Screens
 - UserDetailsView (Setup)
 - HomeView (Dashboard)
 - WorkoutView (Exercises)
@@ -152,13 +152,13 @@ struct Meal: Identifiable {
 - MealsView (Meal Management)
 - ProfileView (User Profile)
 
-### ✅ Code Quality
+### Code Quality
 - Efficient SwiftUI implementation
 - Modular component design
 - Comprehensive commenting
 - Clean architecture patterns
 
-## 🤖 AI Development Prompts
+## AI Development Prompts
 
 ### Initial App Creation
 ```
@@ -207,7 +207,7 @@ struct Meal: Identifiable {
 "are we following all these [requirements]"
 ```
 
-## 🚀 Getting Started
+## Getting Started
 
 ### Prerequisites
 - Xcode 15.0+
@@ -236,36 +236,17 @@ ReformX/
 └── ReformXUITests/               # UI tests
 ```
 
-## 🎯 Future Enhancements
 
-### Planned Features
-- Core Data integration for persistent storage
-- User authentication and profiles
-- Social features and sharing
-- Advanced workout tracking
-- Nutrition analytics and insights
-
-### Technical Improvements
-- MVVM architecture implementation
-- Unit test coverage
-- UI test automation
-- Performance optimization
-- Accessibility improvements
-
-## 📄 License
+## License
 
 This project is developed for educational purposes as part of the RMIT iOS Development course.
 
 ## 👥 Contributors
 
-- **Developer:** Sumit Sharma
+- **Developer:** Sumit Sharma, Aditi Kadam
 - **Course:** RMIT iOS Development
 - **Instructor:** Course Staff
 - **AI Assistant:** Claude Sonnet 4
-
-## 📞 Support
-
-For questions or issues related to this project, please contact the development team or refer to the course materials.
 
 ---
 
