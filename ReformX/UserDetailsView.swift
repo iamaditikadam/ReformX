@@ -23,12 +23,8 @@ private struct CardTextField: View {
             .background(
                 RoundedRectangle(cornerRadius: controlCorner)
                     .fill(Color.white)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: controlCorner)
-                            .stroke(Color.black.opacity(0.6), lineWidth: 1)
-                    )
             )
-            .shadow(color: .black.opacity(0.08), radius: 6, x: 0, y: 3)
+            .shadow(color: Color.black.opacity(0.12), radius: 8, x: 0, y: 4)
             .frame(height: controlHeight)
     }
 }
@@ -62,12 +58,8 @@ private struct DropdownCard: View {
                 .background(
                     RoundedRectangle(cornerRadius: controlCorner)
                         .fill(Color.white)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: controlCorner)
-                                .stroke(Color.black.opacity(0.6), lineWidth: 1)
-                        )
                 )
-                .shadow(color: Color.black.opacity(0.08), radius: 6, x: 0, y: 3)
+                .shadow(color: Color.black.opacity(0.12), radius: 8, x: 0, y: 4)
                 .frame(height: controlHeight)
             }
         }
@@ -86,6 +78,8 @@ struct UserDetailsView: View {
     @State private var heightUnit = "cms"
     @State private var weightUnit = "lbs"
     
+    private let accentPink = Color(red: 0.984, green: 0.435, blue: 0.573)
+    
     let genders = ["Male", "Female", "Other", "Prefer not to say"]
     let workoutFrequencies = ["Never", "1-2 times per week", "3-4 times per week", "5+ times per week", "Daily"]
     let goals = ["Lose Weight", "Build Muscle", "Improve Fitness", "Maintain Health", "Athletic Performance"]
@@ -96,184 +90,200 @@ struct UserDetailsView: View {
                 .ignoresSafeArea()
             
             VStack(spacing: 0) {
-                VStack(spacing: 24) {
-                    // Title
-                    Text("Tell us a bit about you")
-                        .font(.system(size: 30, weight: .heavy))
-                        .foregroundColor(.black)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 20)
-                    
-                    // Form
-                    VStack(spacing: 20) {
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text("How old are you?")
-                                .font(.system(size: 16, weight: .bold))
-                                .foregroundColor(.black)
-                            CardTextField(placeholder: "Enter age", text: $age, keyboard: .numberPad)
-                                .onChange(of: age) { _, newValue in
-                                    let digitsOnly = newValue.filter { $0.isNumber }
-                                    if digitsOnly != newValue { age = digitsOnly }
-                                    if let val = Int(digitsOnly), val > 120 { age = "120" }
-                                }
-                        }
-                        .padding(.horizontal, 20)
-                        
-                        // Height
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text("Height")
-                                .font(.system(size: 16, weight: .bold))
-                                .foregroundColor(.black)
-                            HStack(spacing: 12) {
-                                if heightUnit == "cms" {
-                                    CardTextField(placeholder: "cm", text: $heightCm, keyboard: .numberPad)
-                                        .onChange(of: heightCm) { _, newValue in
-                                            let digitsOnly = newValue.filter { $0.isNumber }
-                                            if digitsOnly != newValue { heightCm = digitsOnly }
-                                            if let cm = Int(digitsOnly), cm > 272 { heightCm = "272" }
-                                        }
-                                        .frame(width: 140, alignment: .leading)
-                                } else {
-                                    CardTextField(placeholder: "feet", text: $heightFeet, keyboard: .numberPad)
-                                        .onChange(of: heightFeet) { _, newValue in
-                                            let digitsOnly = newValue.filter { $0.isNumber }
-                                            if digitsOnly != newValue { heightFeet = digitsOnly }
-                                            if let ft = Int(digitsOnly), ft > 8 { heightFeet = "8" }
-                                            // If feet is 8, ensure inches doesn't exceed 11 (overall cap ~8'11")
-                                            if heightFeet == "8", let inchesVal = Int(heightInches), inchesVal > 11 {
-                                                heightInches = "11"
-                                            }
-                                        }
-                                        .frame(width: 80, alignment: .leading)
-                                    CardTextField(placeholder: "inches", text: $heightInches, keyboard: .numberPad)
-                                        .onChange(of: heightInches) { _, newValue in
-                                            let digitsOnly = newValue.filter { $0.isNumber }
-                                            if digitsOnly != newValue { heightInches = digitsOnly }
-                                            if let inchesVal = Int(digitsOnly) {
-                                                if inchesVal > 11 { heightInches = "11" }
-                                                if inchesVal < 0 { heightInches = "0" }
-                                            }
-                                            // If feet is 8, cap inches to 11
-                                            if heightFeet == "8", let inchesVal = Int(heightInches), inchesVal > 11 {
-                                                heightInches = "11"
-                                            }
-                                        }
-                                        .frame(width: 80, alignment: .leading)
-                                }
-                                
-                                HStack(spacing: 0) {
-                                    Button(action: { heightUnit = "cms" }) {
-                                        Text("cms")
-                                            .font(.system(size: 14, weight: .semibold))
-                                            .frame(height: controlHeight)
-                                            .padding(.horizontal, 12)
-                                            .background(
-                                                RoundedRectangle(cornerRadius: controlCorner)
-                                                    .fill(heightUnit == "cms" ? Color.blue : Color.white)
-                                                    .overlay(
-                                                        RoundedRectangle(cornerRadius: controlCorner)
-                                                            .stroke(Color.black.opacity(0.6), lineWidth: 1)
-                                                    )
-                                            )
-                                            .foregroundColor(heightUnit == "cms" ? .white : .black)
-                                    }
-                                    Button(action: { heightUnit = "ft/in" }) {
-                                        Text("ft/in")
-                                            .font(.system(size: 14, weight: .semibold))
-                                            .frame(height: controlHeight)
-                                            .padding(.horizontal, 12)
-                                            .background(
-                                                RoundedRectangle(cornerRadius: controlCorner)
-                                                    .fill(heightUnit == "ft/in" ? Color.blue : Color.white)
-                                                    .overlay(
-                                                        RoundedRectangle(cornerRadius: controlCorner)
-                                                            .stroke(Color.black.opacity(0.6), lineWidth: 1)
-                                                    )
-                                            )
-                                            .foregroundColor(heightUnit == "ft/in" ? .white : .black)
-                                    }
-                                }
-                                .frame(height: controlHeight)
+                ScrollView {
+                    VStack(spacing: 32) {
+                        // Header Section
+                        VStack(spacing: 16) {
+                            // App title with logo (matches Home)
+                            HStack(spacing: 0) {
+                                Text("Reform")
+                                    .font(.system(size: 32, weight: .bold))
+                                Image("logo")
+                                    .resizable()
+                                    .scaledToFit()
+                                    .frame(width: 42, height: 42)
                             }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        .padding(.horizontal, 20)
-                        
-                        // Weight
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text("Weight")
-                                .font(.system(size: 16, weight: .bold))
+                            .frame(maxWidth: .infinity, alignment: .center)
+                            .padding(.top, 4)
+                            Text("Tell us a bit about you")
+                                .font(.system(size: 28, weight: .bold))
                                 .foregroundColor(.black)
                                 .frame(maxWidth: .infinity, alignment: .leading)
-                            HStack(spacing: 12) {
-                                CardTextField(placeholder: "weight", text: $weight, keyboard: .decimalPad)
-                                    .frame(width: 140, alignment: .leading)
-                                
-                                HStack(spacing: 0) {
-                                    Button(action: { weightUnit = "lbs" }) {
-                                        Text("lbs")
-                                            .font(.system(size: 14, weight: .semibold))
-                                            .frame(height: controlHeight)
-                                            .padding(.horizontal, 12)
-                                            .background(
-                                                RoundedRectangle(cornerRadius: controlCorner)
-                                                    .fill(weightUnit == "lbs" ? Color.blue : Color.white)
-                                                    .overlay(
-                                                        RoundedRectangle(cornerRadius: controlCorner)
-                                                            .stroke(Color.black.opacity(0.6), lineWidth: 1)
-                                                    )
-                                            )
-                                            .foregroundColor(weightUnit == "lbs" ? .white : .black)
-                                    }
-                                    Button(action: { weightUnit = "kg" }) {
-                                        Text("kg")
-                                            .font(.system(size: 14, weight: .semibold))
-                                            .frame(height: controlHeight)
-                                            .padding(.horizontal, 12)
-                                            .background(
-                                                RoundedRectangle(cornerRadius: controlCorner)
-                                                    .fill(weightUnit == "kg" ? Color.blue : Color.white)
-                                                    .overlay(
-                                                        RoundedRectangle(cornerRadius: controlCorner)
-                                                            .stroke(Color.black.opacity(0.6), lineWidth: 1)
-                                                    )
-                                            )
-                                            .foregroundColor(weightUnit == "kg" ? .white : .black)
-                                    }
-                                }
-                                .frame(height: controlHeight)
-                            }
                         }
-                        .padding(.horizontal, 20)
+                        .padding(.horizontal, 24)
+                        .padding(.top, 20)
                         
-                        // Dropdowns
-                        DropdownCard(title: "Gender", value: $selectedGender, options: genders)
-                            .padding(.horizontal, 20)
-                        DropdownCard(title: "How often you workout", value: $selectedWorkoutFrequency, options: workoutFrequencies)
-                            .padding(.horizontal, 20)
-                        DropdownCard(title: "What is your goal?", value: $selectedGoal, options: goals)
-                            .padding(.horizontal, 20)
+                        // Form Section
+                        VStack(spacing: 24) {
+                            // Age Section
+                            VStack(alignment: .leading, spacing: 12) {
+                                Text("How old are you?")
+                                    .font(.system(size: 18, weight: .semibold))
+                                    .foregroundColor(.black)
+                                CardTextField(placeholder: "Enter your age", text: $age, keyboard: .numberPad)
+                                    .onChange(of: age) { _, newValue in
+                                        let digitsOnly = newValue.filter { $0.isNumber }
+                                        if digitsOnly != newValue { age = digitsOnly }
+                                        if let val = Int(digitsOnly), val > 120 { age = "120" }
+                                    }
+                            }
+                            .padding(.horizontal, 24)
+                            
+                            // Height Section
+                            VStack(alignment: .leading, spacing: 12) {
+                                Text("Height")
+                                    .font(.system(size: 18, weight: .semibold))
+                                    .foregroundColor(.black)
+                                HStack(spacing: 16) {
+                                    if heightUnit == "cms" {
+                                        CardTextField(placeholder: "Height in cm", text: $heightCm, keyboard: .numberPad)
+                                            .onChange(of: heightCm) { _, newValue in
+                                                let digitsOnly = newValue.filter { $0.isNumber }
+                                                if digitsOnly != newValue { heightCm = digitsOnly }
+                                                if let cm = Int(digitsOnly), cm > 272 { heightCm = "272" }
+                                            }
+                                    } else {
+                                        HStack(spacing: 12) {
+                                            CardTextField(placeholder: "Feet", text: $heightFeet, keyboard: .numberPad)
+                                                .onChange(of: heightFeet) { _, newValue in
+                                                    let digitsOnly = newValue.filter { $0.isNumber }
+                                                    if digitsOnly != newValue { heightFeet = digitsOnly }
+                                                    if let ft = Int(digitsOnly), ft > 8 { heightFeet = "8" }
+                                                    if heightFeet == "8", let inchesVal = Int(heightInches), inchesVal > 11 {
+                                                        heightInches = "11"
+                                                    }
+                                                }
+                                            CardTextField(placeholder: "Inches", text: $heightInches, keyboard: .numberPad)
+                                                .onChange(of: heightInches) { _, newValue in
+                                                    let digitsOnly = newValue.filter { $0.isNumber }
+                                                    if digitsOnly != newValue { heightInches = digitsOnly }
+                                                    if let inchesVal = Int(digitsOnly) {
+                                                        if inchesVal > 11 { heightInches = "11" }
+                                                        if inchesVal < 0 { heightInches = "0" }
+                                                    }
+                                                    if heightFeet == "8", let inchesVal = Int(heightInches), inchesVal > 11 {
+                                                        heightInches = "11"
+                                                    }
+                                                }
+                                        }
+                                    }
+                                    
+                                    // Unit Toggle
+                                    HStack(spacing: 0) {
+                                        Button(action: { heightUnit = "cms" }) {
+                                            Text("cm")
+                                                .font(.system(size: 14, weight: .semibold))
+                                                .frame(height: controlHeight)
+                                                .padding(.horizontal, 16)
+                                                .background(
+                                                    RoundedRectangle(cornerRadius: controlCorner)
+                                                        .fill(heightUnit == "cms" ? accentPink : Color.white)
+                                                        .overlay(
+                                                            RoundedRectangle(cornerRadius: controlCorner)
+                                                                .stroke(Color.black.opacity(0.2), lineWidth: 1)
+                                                        )
+                                                )
+                                                .foregroundColor(heightUnit == "cms" ? .white : .black)
+                                        }
+                                        Button(action: { heightUnit = "ft/in" }) {
+                                            Text("ft/in")
+                                                .font(.system(size: 14, weight: .semibold))
+                                                .frame(height: controlHeight)
+                                                .padding(.horizontal, 16)
+                                                .background(
+                                                    RoundedRectangle(cornerRadius: controlCorner)
+                                                        .fill(heightUnit == "ft/in" ? accentPink : Color.white)
+                                                        .overlay(
+                                                            RoundedRectangle(cornerRadius: controlCorner)
+                                                                .stroke(Color.black.opacity(0.2), lineWidth: 1)
+                                                        )
+                                                )
+                                                .foregroundColor(heightUnit == "ft/in" ? .white : .black)
+                                        }
+                                    }
+                                    .frame(height: controlHeight)
+                                }
+                            }
+                            .padding(.horizontal, 24)
+                            
+                            // Weight Section
+                            VStack(alignment: .leading, spacing: 12) {
+                                Text("Weight")
+                                    .font(.system(size: 18, weight: .semibold))
+                                    .foregroundColor(.black)
+                                HStack(spacing: 16) {
+                                    CardTextField(placeholder: "Enter your weight", text: $weight, keyboard: .decimalPad)
+                                    
+                                    // Unit Toggle
+                                    HStack(spacing: 0) {
+                                        Button(action: { weightUnit = "lbs" }) {
+                                            Text("lbs")
+                                                .font(.system(size: 14, weight: .semibold))
+                                                .frame(height: controlHeight)
+                                                .padding(.horizontal, 16)
+                                                .background(
+                                                    RoundedRectangle(cornerRadius: controlCorner)
+                                                        .fill(weightUnit == "lbs" ? accentPink : Color.white)
+                                                        .overlay(
+                                                            RoundedRectangle(cornerRadius: controlCorner)
+                                                                .stroke(Color.black.opacity(0.2), lineWidth: 1)
+                                                        )
+                                                )
+                                                .foregroundColor(weightUnit == "lbs" ? .white : .black)
+                                        }
+                                        Button(action: { weightUnit = "kg" }) {
+                                            Text("kg")
+                                                .font(.system(size: 14, weight: .semibold))
+                                                .frame(height: controlHeight)
+                                                .padding(.horizontal, 16)
+                                                .background(
+                                                    RoundedRectangle(cornerRadius: controlCorner)
+                                                        .fill(weightUnit == "kg" ? accentPink : Color.white)
+                                                        .overlay(
+                                                            RoundedRectangle(cornerRadius: controlCorner)
+                                                                .stroke(Color.black.opacity(0.2), lineWidth: 1)
+                                                        )
+                                                )
+                                                .foregroundColor(weightUnit == "kg" ? .white : .black)
+                                        }
+                                    }
+                                    .frame(height: controlHeight)
+                                }
+                            }
+                            .padding(.horizontal, 24)
+                            
+                            // Dropdowns Section
+                            VStack(spacing: 20) {
+                                DropdownCard(title: "Gender", value: $selectedGender, options: genders)
+                                DropdownCard(title: "How often do you workout?", value: $selectedWorkoutFrequency, options: workoutFrequencies)
+                                DropdownCard(title: "What is your goal?", value: $selectedGoal, options: goals)
+                            }
+                            .padding(.horizontal, 24)
+                        }
+                        
+                        // Bottom spacing for button
+                        Spacer(minLength: 100)
                     }
                 }
-                .padding(.top, 40)
                 
-                Spacer()
-                
-                // Bottom button
-                NavigationLink(destination: HomeView()) {
-                    Text("Let begin !")
-                        .font(.system(size: 18, weight: .bold))
-                        .foregroundColor(.white)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 56)
-                        .background(
-                            RoundedRectangle(cornerRadius: 6)
-                                .fill(Color.blue)
-                        )
-                        .shadow(color: Color.blue.opacity(0.25), radius: 10, x: 0, y: 6)
-                        .padding(.horizontal, 20)
-                        .padding(.bottom, 30)
+                // Bottom Button
+                VStack {
+                    NavigationLink(destination: HomeView()) {
+                        Text("Let's Begin!")
+                            .font(.system(size: 18, weight: .bold))
+                            .foregroundColor(.white)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 56)
+                            .background(
+                                RoundedRectangle(cornerRadius: 16)
+                                    .fill(accentPink)
+                            )
+                            .shadow(color: accentPink.opacity(0.3), radius: 8, x: 0, y: 4)
+                    }
+                    .padding(.horizontal, 24)
+                    .padding(.bottom, 34)
                 }
+                .background(Color.white)
             }
         }
     }

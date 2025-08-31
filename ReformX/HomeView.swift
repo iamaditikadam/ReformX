@@ -89,24 +89,42 @@ private struct ExerciseRow: View {
                     .foregroundColor(.black.opacity(0.6))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            
-            Image(systemName: "chevron.right")
-                .font(.system(size: 20, weight: .bold))
-                .foregroundColor(.black)
         }
         .padding(10)
         .frame(maxWidth: .infinity)
+    }
+}
+
+private struct ExerciseListCard: View {
+    let exercises: [ExerciseItem]
+    
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(Array(exercises.enumerated()), id: \.offset) { index, item in
+                ExerciseRow(item: item)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 10)
+                if index < exercises.count - 1 {
+                    Divider()
+                        .background(Color.black.opacity(0.08))
+                        .padding(.horizontal, 12)
+                }
+            }
+        }
+        .padding(.vertical, 4)
         .background(
             RoundedRectangle(cornerRadius: 12)
                 .fill(Color.white)
         )
-        .shadow(color: accentPinkColor.opacity(0.22), radius: 16, x: 0, y: 8)
+        .shadow(color: Color.black.opacity(0.08), radius: 6, x: 0, y: 3)
+        .padding(.horizontal, 20)
     }
 }
 
 struct HomeView: View {
     @State private var caloriesGoal: Int = 1300
     @State private var caloriesConsumed: Int = 1000
+    @State private var showingLogCalories = false
     private let accentPink = Color(red: 0.984, green: 0.435, blue: 0.573)
     
     private let exercises: [ExerciseItem] = [
@@ -117,6 +135,8 @@ struct HomeView: View {
     ]
     
     private let bottomBarHeight: CGFloat = 110
+    private enum ActiveSheet: Identifiable { case log, meals, profile; var id: Int { switch self { case .log: return 0; case .meals: return 1; case .profile: return 2 } } }
+    @State private var activeSheet: ActiveSheet?
     
     var progress: Double {
         guard caloriesGoal > 0 else { return 0 }
@@ -192,12 +212,10 @@ struct HomeView: View {
                             .foregroundColor(.black)
                             .padding(.horizontal, 20)
                         
-                        VStack(spacing: 10) {
-                            ForEach(Array(exercises.enumerated()), id: \.offset) { _, item in
-                                ExerciseRow(item: item)
-                                    .padding(.horizontal, 20)
-                            }
+                        NavigationLink(destination: WorkoutView()) {
+                            ExerciseListCard(exercises: exercises)
                         }
+                        .buttonStyle(PlainButtonStyle())
                     }
                     .padding(.bottom, bottomBarHeight + 20) // space for bottom bar
                 }
@@ -206,14 +224,16 @@ struct HomeView: View {
             // Bottom fixed nav bar
             VStack(spacing: 0) {
                 HStack {
-                    Button(action: {}) {
-                        Image(systemName: "dumbbell")
+                    Button(action: { activeSheet = .meals }) {
+                        Image(systemName: "fork.knife")
                             .font(.system(size: 26, weight: .bold))
                             .foregroundColor(.black)
                             .shadow(color: .black.opacity(0.18), radius: 6, x: 0, y: 2)
                     }
                     Spacer()
-                    Button(action: {}) {
+                    Button(action: {
+                        activeSheet = .log
+                    }) {
                         ZStack {
                             Circle()
                                 .fill(Color(red: 0.984, green: 0.435, blue: 0.573))
@@ -225,8 +245,8 @@ struct HomeView: View {
                         }
                     }
                     Spacer()
-                    Button(action: {}) {
-                        Image(systemName: "fork.knife")
+                    Button(action: { activeSheet = .profile }) {
+                        Image(systemName: "person.crop.circle")
                             .font(.system(size: 26, weight: .bold))
                             .foregroundColor(.black)
                             .shadow(color: .black.opacity(0.18), radius: 6, x: 0, y: 2)
@@ -245,6 +265,16 @@ struct HomeView: View {
             .ignoresSafeArea(edges: .bottom)
         }
         .background(Color.white)
+        .sheet(item: $activeSheet) { sheet in
+            switch sheet {
+            case .log:
+                LogCaloriesView()
+            case .meals:
+                MealsView()
+            case .profile:
+                ProfileView()
+            }
+        }
     }
 }
 
