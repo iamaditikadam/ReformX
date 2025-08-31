@@ -2,72 +2,90 @@
 //  HomeView.swift
 //  ReformX
 //
+//  This is the main dashboard view that users see after completing setup.
+//  It features a nutrition progress ring, daily exercise list, and custom
+//  bottom navigation with animated tab selection.
+//
 
 import SwiftUI
 
-private let accentPinkColor = Color(red: 0.984, green: 0.435, blue: 0.573)
+// MARK: - Custom Shape for Bottom Navigation
+// We need this because SwiftUI's built-in cornerRadius rounds all corners,
+// but we want to round only the top corners of our bottom navigation bar
+struct RoundedCorners: Shape {
+    var radius: CGFloat = .infinity
+    var corners: UIRectCorner = .allCorners
 
-private struct RoundedCorners: Shape {
-    var radius: CGFloat = 24
-    var corners: UIRectCorner = [.topLeft, .topRight]
-    
     func path(in rect: CGRect) -> Path {
-        let path = UIBezierPath(roundedRect: rect,
-                                byRoundingCorners: corners,
-                                cornerRadii: CGSize(width: radius, height: radius))
+        let path = UIBezierPath(
+            roundedRect: rect,
+            byRoundingCorners: corners,
+            cornerRadii: CGSize(width: radius, height: radius)
+        )
         return Path(path.cgPath)
     }
 }
 
-private struct NutritionRing: View {
-    let progress: Double  // 0.0 ... 1.0
+// MARK: - Nutrition Progress Ring Component
+// This creates a circular progress indicator that fills based on calorie consumption
+// The color changes dynamically from green (good) to red (over goal) as progress increases
+struct NutritionRing: View {
+    let progress: Double
     let caloriesGoal: Int
     let caloriesConsumed: Int
     
-    var remaining: Int { max(caloriesGoal - caloriesConsumed, 0) }
-    
-    private func ringColor(for progress: Double) -> Color {
-        let p = min(max(progress, 0), 1)
-        // Hue from red (0.0) to green (~0.33) as progress increases
-        return Color(hue: 0.33 * p, saturation: 0.9, brightness: 0.95)
+    // Calculate color based on progress - green when under goal, red when over
+    private var ringColor: Color {
+        if progress <= 0.8 { return .green }      // Under 80% = green (good)
+        else if progress <= 1.0 { return .orange } // 80-100% = orange (caution)
+        else { return .red }                       // Over 100% = red (over goal)
     }
     
     var body: some View {
         ZStack {
+            // Background circle (always visible)
             Circle()
-                .stroke(Color.black, lineWidth: 4)
-                .opacity(0.2)
+                .stroke(Color.gray.opacity(0.2), lineWidth: 12)
+                .frame(width: 120, height: 120)
+            
+            // Progress circle (fills based on consumption)
             Circle()
-                .trim(from: 0, to: min(max(progress, 0), 1))
-                .stroke(ringColor(for: progress), style: StrokeStyle(lineWidth: 4, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-                .animation(.easeInOut(duration: 0.3), value: progress)
-            VStack(spacing: 4) {
-                Text("\(remaining)")
-                    .font(.system(size: 34, weight: .bold))
-                VStack(spacing: 2) {
-                    Text("Calories")
-                        .font(.system(size: 12, weight: .regular))
-                    Text("remaining")
-                        .font(.system(size: 12, weight: .regular))
-                }
+                .trim(from: 0, to: progress)
+                .stroke(ringColor, style: StrokeStyle(lineWidth: 12, lineCap: .round))
+                .frame(width: 120, height: 120)
+                .rotationEffect(.degrees(-90)) // Start from top instead of right
+                .animation(.easeInOut(duration: 1.0), value: progress)
+            
+            // Center text showing current calories
+            VStack(spacing: 2) {
+                Text("\(caloriesConsumed)")
+                    .font(.system(size: 24, weight: .bold))
+                Text("of \(caloriesGoal)")
+                    .font(.system(size: 12, weight: .medium))
             }
+            .foregroundColor(.black)
         }
-        .frame(width: 180, height: 180)
     }
 }
 
-private struct ExerciseItem {
+// MARK: - Exercise Item Data Structure
+// Each exercise has a title, system icon, and detail text for sets/reps
+struct ExerciseItem: Identifiable {
+    let id = UUID()
     let title: String
-    let systemImage: String
-    let detail: String
+    let systemImage: String  // SF Symbol name for the exercise icon
+    let detail: String       // Format: "3 sets × 12 reps"
 }
 
+// MARK: - Individual Exercise Row Component
+// Displays a single exercise with icon, title, and details
+// Each row is styled with a white background and subtle shadow
 private struct ExerciseRow: View {
     let item: ExerciseItem
     
     var body: some View {
         HStack(spacing: 8) {
+            // Exercise icon with circular background
             Image(systemName: item.systemImage)
                 .resizable()
                 .scaledToFit()
@@ -80,6 +98,7 @@ private struct ExerciseRow: View {
                 )
                 .shadow(color: .black.opacity(0.1), radius: 6, x: 0, y: 3)
             
+            // Exercise title and details
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.title)
                     .font(.system(size: 22, weight: .bold))
@@ -95,38 +114,62 @@ private struct ExerciseRow: View {
     }
 }
 
+// MARK: - Exercise List Card Container
+// This wraps all exercises in a single clickable card that navigates to the workout page
+// The card has a white background, rounded corners, and shadow for depth
 private struct ExerciseListCard: View {
     let exercises: [ExerciseItem]
+    let accentPinkColor: Color
     
     var body: some View {
-        VStack(spacing: 0) {
-            ForEach(Array(exercises.enumerated()), id: \.offset) { index, item in
-                ExerciseRow(item: item)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 10)
-                if index < exercises.count - 1 {
-                    Divider()
-                        .background(Color.black.opacity(0.08))
-                        .padding(.horizontal, 12)
+        VStack(alignment: .leading, spacing: 12) {
+            // Card header with workout title and focus area
+            Text("Workout of the Day")
+                .font(.system(size: 24, weight: .bold))
+                .foregroundColor(.black)
+                .padding(.horizontal, 20)
+            Text("Chest and Shoulders")
+                .font(.system(size: 18, weight: .bold))
+                .foregroundColor(.black)
+                .padding(.horizontal, 20)
+            
+            // Exercise list with dividers between items
+            VStack(spacing: 0) {
+                ForEach(Array(exercises.enumerated()), id: \.offset) { index, item in
+                    ExerciseRow(item: item)
+                        .padding(.horizontal, 20)
+                    // Add divider between exercises (but not after the last one)
+                    if index < exercises.count - 1 {
+                        Divider()
+                            .padding(.horizontal, 20)
+                    }
                 }
             }
+            .padding(.vertical, 10)
+            .background(
+                RoundedRectangle(cornerRadius: 12)
+                    .fill(Color.white)
+            )
+            .shadow(color: accentPinkColor.opacity(0.22), radius: 16, x: 0, y: 8)
+            .padding(.horizontal, 20)
         }
-        .padding(.vertical, 4)
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(Color.white)
-        )
-        .shadow(color: Color.black.opacity(0.08), radius: 6, x: 0, y: 3)
-        .padding(.horizontal, 20)
     }
 }
 
+// MARK: - Main Home View
+// This is the central dashboard that shows nutrition progress and daily exercises
+// Users can access calorie logging, meals, and workout details from here
 struct HomeView: View {
+    // MARK: - State Management
     @State private var caloriesGoal: Int = 1300
     @State private var caloriesConsumed: Int = 1000
-    @State private var showingLogCalories = false
-    private let accentPink = Color(red: 0.984, green: 0.435, blue: 0.573)
+    @State private var activeSheet: SheetType?        // Controls which sheet is shown
+    @State private var selectedTab: Int = 1           // Tracks which tab is selected for animations
     
+    // MARK: - Constants & Data
+    private let accentPink = Color(red: 0.984, green: 0.435, blue: 0.573) // #FB6F92
+    
+    // Sample exercise data - in a real app, this would come from a database
     private let exercises: [ExerciseItem] = [
         ExerciseItem(title: "Push Ups", systemImage: "figure.strengthtraining.traditional", detail: "3 sets × 12 reps"),
         ExerciseItem(title: "Bench Press", systemImage: "dumbbell", detail: "4 sets × 8–10 reps"),
@@ -135,39 +178,62 @@ struct HomeView: View {
     ]
     
     private let bottomBarHeight: CGFloat = 110
-    private enum ActiveSheet: Identifiable { case log, meals, profile; var id: Int { switch self { case .log: return 0; case .meals: return 1; case .profile: return 2 } } }
-    @State private var activeSheet: ActiveSheet?
     
+    // MARK: - Computed Properties
+    // Calculate progress percentage for the nutrition ring
     var progress: Double {
         guard caloriesGoal > 0 else { return 0 }
         return min(Double(caloriesConsumed) / Double(caloriesGoal), 1.0)
     }
     
+    // MARK: - Sheet Type Enumeration
+    // This enum defines the different types of sheets we can present
+    // Each case represents a different feature page (calories, meals, profile)
+    enum SheetType: Identifiable {
+        case logCalories  // Plus button - log food intake
+        case meals        // Fork/knife button - browse meal options
+        case profile      // Person button - user profile
+        
+        var id: Int {
+            switch self {
+            case .logCalories: return 0
+            case .meals: return 1
+            case .profile: return 2
+            }
+        }
+    }
+    
     var body: some View {
         ZStack(alignment: .bottom) {
+            // MARK: - Main Content Area (Scrollable)
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
+                    // App header with logo and branding
                     HStack(spacing: 0) {
                         Text("Reform")
                             .font(.system(size: 32, weight: .bold))
+                            .foregroundColor(accentPink)
                         Image("logo")
                             .resizable()
                             .scaledToFit()
                             .frame(width: 42, height: 42)
-                      
                     }
                     .frame(maxWidth: .infinity, alignment: .center)
                     .padding(.top, 24)
                     
+                    // Nutrition section with progress ring and macro breakdown
                     VStack(alignment: .leading, spacing: 16) {
                         Text("Hey Sumit,")
                             .font(.system(size: 22, weight: .bold))
-                        Text("Today’s Nutrition")
+                        Text("Today's Nutrition")
                             .font(.system(size: 34, weight: .bold))
 
                         VStack(alignment: .leading, spacing: 16) {
                             HStack(alignment: .center, spacing: 24) {
+                                // Left side: Animated progress ring
                                 NutritionRing(progress: progress, caloriesGoal: caloriesGoal, caloriesConsumed: caloriesConsumed)
+                                
+                                // Right side: Macro breakdown (carbs, protein, fats)
                                 VStack(alignment: .leading, spacing: 10) {
                                     Group {
                                         Text("Carbs")
@@ -202,59 +268,103 @@ struct HomeView: View {
                     .foregroundColor(.black)
                     .padding(.horizontal, 20)
                     
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text("Workout of the Day")
-                            .font(.system(size: 24, weight: .bold))
-                            .foregroundColor(.black)
-                            .padding(.horizontal, 20)
-                        Text("Chest and Shoulders")
-                            .font(.system(size: 18, weight: .bold))
-                            .foregroundColor(.black)
-                            .padding(.horizontal, 20)
-                        
-                        NavigationLink(destination: WorkoutView()) {
-                            ExerciseListCard(exercises: exercises)
-                        }
-                        .buttonStyle(PlainButtonStyle())
+                    // Workout section - entire card is clickable and navigates to workout page
+                    NavigationLink(destination: WorkoutView()) {
+                        ExerciseListCard(exercises: exercises, accentPinkColor: accentPink)
                     }
-                    .padding(.bottom, bottomBarHeight + 20) // space for bottom bar
+                    .buttonStyle(PlainButtonStyle()) // Removes default button styling
+                    .padding(.bottom, bottomBarHeight + 20) // Space for bottom navigation
                 }
             }
             
-            // Bottom fixed nav bar
+            // MARK: - Custom Bottom Navigation Bar
+            // This is a custom implementation instead of using SwiftUI's TabView
+            // It features animated tab selection and a prominent central action button
             VStack(spacing: 0) {
                 HStack {
-                    Button(action: { activeSheet = .meals }) {
-                        Image(systemName: "fork.knife")
-                            .font(.system(size: 26, weight: .bold))
-                            .foregroundColor(.black)
-                            .shadow(color: .black.opacity(0.18), radius: 6, x: 0, y: 2)
-                    }
-                    Spacer()
+                    // Left: Meals button with animated selection state
                     Button(action: {
-                        activeSheet = .log
+                        withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
+                            selectedTab = 0
+                            activeSheet = .meals
+                        }
+                    }) {
+                        VStack(spacing: 4) {
+                            Image(systemName: "fork.knife")
+                                .font(.system(size: 26, weight: .bold))
+                                .foregroundColor(selectedTab == 0 ? accentPink : .black)
+                                .scaleEffect(selectedTab == 0 ? 1.1 : 1.0)
+                                .animation(.spring(response: 0.3, dampingFraction: 0.7), value: selectedTab)
+                            
+                            // Animated selection indicator
+                            Circle()
+                                .fill(selectedTab == 0 ? accentPink : Color.clear)
+                                .frame(width: 4, height: 4)
+                                .scaleEffect(selectedTab == 0 ? 1.0 : 0.0)
+                                .animation(.spring(response: 0.3, dampingFraction: 0.7), value: selectedTab)
+                        }
+                    }
+                    .scaleEffect(selectedTab == 0 ? 1.05 : 1.0)
+                    .animation(.spring(response: 0.3, dampingFraction: 0.7), value: selectedTab)
+                    
+                    Spacer()
+                    
+                    // Center: Main action button (plus icon) for logging calories
+                    Button(action: {
+                        withAnimation(.spring(response: 0.4, dampingFraction: 0.6)) {
+                            selectedTab = 1
+                            activeSheet = .logCalories
+                        }
                     }) {
                         ZStack {
                             Circle()
-                                .fill(Color(red: 0.984, green: 0.435, blue: 0.573))
+                                .fill(accentPink)
                                 .frame(width: 90, height: 90)
-                                .shadow(color: Color(red: 0.984, green: 0.435, blue: 0.573).opacity(0.25), radius: 8, x: 0, y: 4)
+                                .shadow(color: accentPink.opacity(0.25), radius: 8, x: 0, y: 4)
+                                .scaleEffect(selectedTab == 1 ? 1.1 : 1.0)
+                                .animation(.spring(response: 0.4, dampingFraction: 0.6), value: selectedTab)
+                            
                             Image(systemName: "plus")
                                 .font(.system(size: 34, weight: .bold))
                                 .foregroundColor(.white)
+                                .rotationEffect(.degrees(selectedTab == 1 ? 90 : 0))
+                                .animation(.spring(response: 0.4, dampingFraction: 0.6), value: selectedTab)
                         }
                     }
+                    .scaleEffect(selectedTab == 1 ? 1.05 : 1.0)
+                    .animation(.spring(response: 0.4, dampingFraction: 0.6), value: selectedTab)
+                    
                     Spacer()
-                    Button(action: { activeSheet = .profile }) {
-                        Image(systemName: "person.crop.circle")
-                            .font(.system(size: 26, weight: .bold))
-                            .foregroundColor(.black)
-                            .shadow(color: .black.opacity(0.18), radius: 6, x: 0, y: 2)
+                    
+                    // Right: Profile button with animated selection state
+                    Button(action: {
+                        withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
+                            selectedTab = 2
+                            activeSheet = .profile
+                        }
+                    }) {
+                        VStack(spacing: 4) {
+                            Image(systemName: "person.crop.circle")
+                                .font(.system(size: 26, weight: .bold))
+                                .foregroundColor(selectedTab == 2 ? accentPink : .black)
+                                .scaleEffect(selectedTab == 2 ? 1.1 : 1.0)
+                                .animation(.spring(response: 0.3, dampingFraction: 0.7), value: selectedTab)
+                            
+                            // Animated selection indicator
+                            Circle()
+                                .fill(selectedTab == 2 ? accentPink : Color.clear)
+                                .frame(width: 4, height: 4)
+                                .scaleEffect(selectedTab == 2 ? 1.0 : 0.0)
+                                .animation(.spring(response: 0.3, dampingFraction: 0.7), value: selectedTab)
+                        }
                     }
+                    .scaleEffect(selectedTab == 2 ? 1.05 : 1.0)
+                    .animation(.spring(response: 0.3, dampingFraction: 0.7), value: selectedTab)
                 }
-                .padding(.horizontal,45)
+                .padding(.horizontal, 45)
                 .frame(height: bottomBarHeight)
                 .background(
+                    // Custom rounded corners - only round the top left and right
                     RoundedCorners(radius: 24, corners: [.topLeft, .topRight])
                         .fill(Color.white)
                 )
@@ -265,19 +375,29 @@ struct HomeView: View {
             .ignoresSafeArea(edges: .bottom)
         }
         .background(Color.white)
-        .sheet(item: $activeSheet) { sheet in
-            switch sheet {
-            case .log:
+        
+        // MARK: - Sheet Presentations
+        // We use a single sheet modifier with an enum to manage multiple sheet types
+        // This is cleaner than having multiple separate sheet modifiers
+        .sheet(item: $activeSheet) { item in
+            switch item {
+            case .logCalories:
                 LogCaloriesView()
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
             case .meals:
                 MealsView()
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
             case .profile:
                 ProfileView()
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
+        .animation(.spring(response: 0.5, dampingFraction: 0.8), value: activeSheet)
     }
 }
 
+// MARK: - Preview
+// This allows us to see the view in Xcode's canvas without running the full app
 #Preview {
     HomeView()
 }

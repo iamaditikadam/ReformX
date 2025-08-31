@@ -1,8 +1,10 @@
 //
 //  ReformXApp.swift
-//  ReformX
+//  ReformX - Fitness & Nutrition Tracking App
 //
-//  Created by Assistant on 28/8/2025.
+//  This is the main entry point of our app. We launch directly into UserDetailsView
+//  without NavigationStack to avoid showing back buttons in the initial setup flow.
+//  The app follows a linear progression: Setup → Home → Feature Pages
 //
 
 import SwiftUI
@@ -11,7 +13,9 @@ import SwiftUI
 struct ReformXApp: App {
     var body: some Scene {
         WindowGroup {
-            NavigationStack { UserDetailsView() }
+            // Launch directly into user setup - no navigation wrapper needed
+            // since this is the starting point of the user journey
+            UserDetailsView()
         }
     }
 }

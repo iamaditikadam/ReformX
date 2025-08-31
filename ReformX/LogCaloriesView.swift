@@ -19,6 +19,7 @@ struct LogCaloriesView: View {
     @State private var searchText = ""
     @State private var selectedFood: FoodItem?
     @State private var servingSize: Double = 100
+    @State private var isViewAnimated = false
     
     private let accentPink = Color(red: 0.984, green: 0.435, blue: 0.573) // #FB6F92
     
@@ -44,40 +45,46 @@ struct LogCaloriesView: View {
     var body: some View {
         NavigationView {
             VStack(spacing: 0) {
-                // Header
+                // Animated Header
                 HStack {
                     Button("Close") {
-                        dismiss()
+                        withAnimation(.spring(response: 0.6, dampingFraction: 0.8)) {
+                            dismiss()
+                        }
                     }
                     .foregroundColor(.black)
                     .font(.system(size: 16, weight: .medium))
+                    .scaleEffect(isViewAnimated ? 1.0 : 0.8)
+                    .opacity(isViewAnimated ? 1.0 : 0.0)
+                    .animation(.spring(response: 0.8, dampingFraction: 0.8), value: isViewAnimated)
                     
                     Spacer()
                     
                     Text("Log Calories")
                         .font(.system(size: 20, weight: .bold))
                         .foregroundColor(.black)
+                        .offset(y: isViewAnimated ? 0 : 20)
+                        .opacity(isViewAnimated ? 1.0 : 0.0)
+                        .animation(.spring(response: 0.8, dampingFraction: 0.8).delay(0.1), value: isViewAnimated)
                     
                     Spacer()
                     
-                    // Invisible button to balance the layout
-                    Button("Close") {
-                        dismiss()
-                    }
-                    .foregroundColor(.clear)
-                    .font(.system(size: 16, weight: .medium))
+                    // Invisible spacer for centering
+                    Button("Close") { }
+                        .foregroundColor(.clear)
+                        .font(.system(size: 16, weight: .medium))
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 16)
                 .padding(.bottom, 24)
                 
-                // Search Bar
+                // Animated Search Bar
                 HStack {
                     Image(systemName: "magnifyingglass")
                         .foregroundColor(.gray)
                         .font(.system(size: 16))
                     
-                    TextField("Search foods (e.g., oats, bana...)", text: $searchText)
+                    TextField("Search for food...", text: $searchText)
                         .font(.system(size: 16))
                         .foregroundColor(.black)
                 }
@@ -93,28 +100,40 @@ struct LogCaloriesView: View {
                 )
                 .padding(.horizontal, 20)
                 .padding(.bottom, 24)
+                .offset(y: isViewAnimated ? 0 : 20)
+                .opacity(isViewAnimated ? 1.0 : 0.0)
+                .animation(.spring(response: 0.8, dampingFraction: 0.8).delay(0.2), value: isViewAnimated)
                 
-                // Food List
-                VStack(spacing: 12) {
-                    ForEach(filteredFoods) { food in
-                        FoodItemRow(
-                            food: food,
-                            isSelected: selectedFood?.id == food.id
-                        ) {
-                            selectedFood = food
+                // Animated Food List
+                ScrollView {
+                    VStack(spacing: 12) {
+                        ForEach(Array(filteredFoods.enumerated()), id: \.offset) { index, food in
+                            FoodItemRow(
+                                food: food,
+                                isSelected: selectedFood?.id == food.id,
+                                onTap: {
+                                    withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
+                                        selectedFood = food
+                                    }
+                                }
+                            )
+                            .offset(x: isViewAnimated ? 0 : -20)
+                            .opacity(isViewAnimated ? 1.0 : 0.0)
+                            .animation(.spring(response: 0.6, dampingFraction: 0.7).delay(0.3 + Double(index) * 0.1), value: isViewAnimated)
                         }
                     }
+                    .padding(.horizontal, 20)
                 }
-                .padding(.horizontal, 20)
                 
-                Spacer()
-                
-                // Serving Size Section
+                // Animated Serving Size Section
                 if selectedFood != nil {
                     VStack(alignment: .leading, spacing: 16) {
                         Text("Amount (grams)")
                             .font(.system(size: 16, weight: .bold))
                             .foregroundColor(.black)
+                            .offset(x: isViewAnimated ? 0 : -20)
+                            .opacity(isViewAnimated ? 1.0 : 0.0)
+                            .animation(.spring(response: 0.6, dampingFraction: 0.7).delay(0.4), value: isViewAnimated)
                         
                         HStack {
                             TextField("", value: $servingSize, format: .number)
@@ -131,30 +150,38 @@ struct LogCaloriesView: View {
                                                 .stroke(Color.black.opacity(0.2), lineWidth: 1)
                                         )
                                 )
+                                .offset(x: isViewAnimated ? 0 : -20)
+                                .opacity(isViewAnimated ? 1.0 : 0.0)
+                                .animation(.spring(response: 0.6, dampingFraction: 0.7).delay(0.5), value: isViewAnimated)
                             
                             Spacer()
                             
                             Text("\(totalCalories) kcal")
                                 .font(.system(size: 16, weight: .medium))
                                 .foregroundColor(.black)
+                                .offset(x: isViewAnimated ? 0 : 20)
+                                .opacity(isViewAnimated ? 1.0 : 0.0)
+                                .animation(.spring(response: 0.6, dampingFraction: 0.7).delay(0.6), value: isViewAnimated)
                         }
                         
                         Slider(value: $servingSize, in: 1...500, step: 1)
                             .accentColor(accentPink)
+                            .offset(y: isViewAnimated ? 0 : 20)
+                            .opacity(isViewAnimated ? 1.0 : 0.0)
+                            .animation(.spring(response: 0.6, dampingFraction: 0.7).delay(0.7), value: isViewAnimated)
                     }
                     .padding(.horizontal, 20)
                     .padding(.bottom, 24)
                 }
                 
-                // Log Food Button
+                // Animated Log Food Button
                 Button(action: {
-                    // TODO: Log the food to database
-                    // For now, just show basic UI feedback
                     if let selectedFood = selectedFood {
                         print("Logging food: \(selectedFood.name) - \(totalCalories) kcal (\(servingSize)g)")
-                        // In a real app, this would save to Core Data or a database
                     }
-                    dismiss()
+                    withAnimation(.spring(response: 0.6, dampingFraction: 0.8)) {
+                        dismiss()
+                    }
                 }) {
                     Text("Log Food")
                         .font(.system(size: 18, weight: .bold))
@@ -170,10 +197,22 @@ struct LogCaloriesView: View {
                 .padding(.bottom, 32)
                 .disabled(selectedFood == nil)
                 .opacity(selectedFood == nil ? 0.5 : 1.0)
+                .scaleEffect(isViewAnimated ? 1.0 : 0.8)
+                .opacity(isViewAnimated ? (selectedFood == nil ? 0.5 : 1.0) : 0.0)
+                .animation(.spring(response: 0.8, dampingFraction: 0.8).delay(0.8), value: isViewAnimated)
             }
             .background(Color.white)
         }
         .navigationBarHidden(true)
+        .onAppear {
+            withAnimation {
+                isViewAnimated = true
+            }
+        }
+        .transition(.asymmetric(
+            insertion: .move(edge: .bottom).combined(with: .opacity),
+            removal: .move(edge: .bottom).combined(with: .opacity)
+        ))
     }
 }
 
