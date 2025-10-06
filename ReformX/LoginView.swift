@@ -9,26 +9,29 @@
 import SwiftUI
 
 struct LoginView: View {
-    @State private var isLoginMode = true
     @State private var email = ""
     @State private var password = ""
     @State private var confirmPassword = ""
-    @State private var fullName = ""
-    @State private var dateOfBirth = Calendar.current.date(byAdding: .year, value: -25, to: Date()) ?? Date()
-    @State private var showPassword = false
-    @State private var showConfirmPassword = false
     @State private var isLoading = false
     @State private var showAlert = false
     @State private var alertMessage = ""
+    @State private var isRegisterMode = false
+    
+    // Focus management
+    @FocusState private var focusedField: Field?
     
     // Authentication manager
     @StateObject private var authManager = AuthenticationManager.shared
     
     // Navigation state
-    @State private var navigateToHome = false
+    @State private var navigateToOnboarding = false
+    
+    enum Field {
+        case email, password, confirmPassword
+    }
     
     var body: some View {
-        NavigationView {
+        NavigationStack {
             ZStack {
                 // Background
                 LinearGradient(
@@ -40,6 +43,11 @@ struct LoginView: View {
                     endPoint: .bottom
                 )
                 .ignoresSafeArea()
+                .onTapGesture {
+                    // Dismiss keyboard when tapping on background
+                    print("🔘 Background tapped - dismissing keyboard")
+                    focusedField = nil
+                }
                 
                 ScrollView {
                     VStack(spacing: 30) {
@@ -58,50 +66,40 @@ struct LoginView: View {
                             .padding(.top, 20)
                             
                             // Title
-                            Text(isLoginMode ? "Welcome Back" : "Create Account")
+                            Text("Welcome to ReformX")
                                 .font(.system(size: 28, weight: .bold))
                                 .foregroundColor(.black)
                             
                             // Subtitle
-                            Text(isLoginMode ? "Sign in to continue your journey" : "Join us and start your transformation")
+                            Text("Enter your email to get started with your fitness journey")
                                 .font(.system(size: 16, weight: .medium))
                                 .foregroundColor(.black.opacity(0.6))
                                 .multilineTextAlignment(.center)
                         }
                         
-                        // Mode toggle
+                        // Login/Register toggle
                         HStack {
-                            Button(action: { withAnimation(.easeInOut(duration: 0.3)) { isLoginMode = true } }) {
-                                Text("Login")
-                                    .font(.system(size: 18, weight: .bold))
-                                    .foregroundColor(isLoginMode ? .white : Color(red: 0.984, green: 0.435, blue: 0.573))
-                                    .frame(maxWidth: .infinity)
-                                    .frame(height: 50)
+                            Button(action: { isRegisterMode = false }) {
+                                Text("Sign In")
+                                    .font(.system(size: 16, weight: .medium))
+                                    .foregroundColor(isRegisterMode ? .gray : Color(red: 0.984, green: 0.435, blue: 0.573))
+                                    .padding(.vertical, 8)
+                                    .padding(.horizontal, 16)
                                     .background(
-                                        RoundedRectangle(cornerRadius: 25)
-                                            .fill(isLoginMode ? Color(red: 0.984, green: 0.435, blue: 0.573) : Color.clear)
-                                    )
-                                    .overlay(
-                                        RoundedRectangle(cornerRadius: 25)
-                                            .stroke(Color(red: 0.984, green: 0.435, blue: 0.573), lineWidth: 2)
-                                            .opacity(isLoginMode ? 0 : 1)
+                                        RoundedRectangle(cornerRadius: 20)
+                                            .fill(isRegisterMode ? Color.clear : Color(red: 0.984, green: 0.435, blue: 0.573).opacity(0.1))
                                     )
                             }
                             
-                            Button(action: { withAnimation(.easeInOut(duration: 0.3)) { isLoginMode = false } }) {
-                                Text("Register")
-                                    .font(.system(size: 18, weight: .bold))
-                                    .foregroundColor(!isLoginMode ? .white : Color(red: 0.984, green: 0.435, blue: 0.573))
-                                    .frame(maxWidth: .infinity)
-                                    .frame(height: 50)
+                            Button(action: { isRegisterMode = true }) {
+                                Text("Sign Up")
+                                    .font(.system(size: 16, weight: .medium))
+                                    .foregroundColor(isRegisterMode ? Color(red: 0.984, green: 0.435, blue: 0.573) : .gray)
+                                    .padding(.vertical, 8)
+                                    .padding(.horizontal, 16)
                                     .background(
-                                        RoundedRectangle(cornerRadius: 25)
-                                            .fill(!isLoginMode ? Color(red: 0.984, green: 0.435, blue: 0.573) : Color.clear)
-                                    )
-                                    .overlay(
-                                        RoundedRectangle(cornerRadius: 25)
-                                            .stroke(Color(red: 0.984, green: 0.435, blue: 0.573), lineWidth: 2)
-                                            .opacity(!isLoginMode ? 0 : 1)
+                                        RoundedRectangle(cornerRadius: 20)
+                                            .fill(isRegisterMode ? Color(red: 0.984, green: 0.435, blue: 0.573).opacity(0.1) : Color.clear)
                                     )
                             }
                         }
@@ -109,60 +107,130 @@ struct LoginView: View {
                         
                         // Form fields
                         VStack(spacing: 20) {
-                            // Full name field (only for registration)
-                            if !isLoginMode {
-                                CustomTextField(
-                                    placeholder: "Full Name",
-                                    text: $fullName,
-                                    icon: "person.fill"
-                                )
-                            }
-                            
                             // Email field
-                            CustomTextField(
-                                placeholder: "Email",
-                                text: $email,
-                                icon: "envelope.fill",
-                                keyboardType: .emailAddress
-                            )
-                            
-                            // Date of birth field (only for registration)
-                            if !isLoginMode {
-                                CustomDateField(
-                                    placeholder: "Date of Birth",
-                                    date: $dateOfBirth,
-                                    icon: "calendar"
-                                )
+                            HStack(spacing: 12) {
+                                // Icon
+                                Image(systemName: "envelope.fill")
+                                    .font(.system(size: 18, weight: .medium))
+                                    .foregroundColor(Color(red: 0.984, green: 0.435, blue: 0.573))
+                                    .frame(width: 20)
+                                
+                                // Text field
+                                TextField("Enter your email address", text: $email)
+                                    .font(.system(size: 16))
+                                    .keyboardType(.emailAddress)
+                                    .textContentType(.none)
+                                    .autocorrectionDisabled()
+                                    .textInputAutocapitalization(.never)
+                                    .focused($focusedField, equals: .email)
+                                    .submitLabel(.next)
+                                    .onSubmit {
+                                        focusedField = .password
+                                    }
                             }
+                            .padding(.horizontal, 20)
+                            .frame(height: 55)
+                            .background(
+                                RoundedRectangle(cornerRadius: 27.5)
+                                    .fill(Color.white)
+                                    .shadow(color: .black.opacity(0.05), radius: 8, x: 0, y: 4)
+                            )
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 27.5)
+                                    .stroke(focusedField == .email ? Color(red: 0.984, green: 0.435, blue: 0.573) : Color.black.opacity(0.1), lineWidth: focusedField == .email ? 2 : 1)
+                            )
                             
                             // Password field
-                            CustomPasswordField(
-                                placeholder: "Password",
-                                text: $password,
-                                showPassword: $showPassword
+                            HStack(spacing: 12) {
+                                // Icon
+                                Image(systemName: "lock.fill")
+                                    .font(.system(size: 18, weight: .medium))
+                                    .foregroundColor(Color(red: 0.984, green: 0.435, blue: 0.573))
+                                    .frame(width: 20)
+                                
+                                // Text field
+                                SecureField(isRegisterMode ? "Create a password" : "Enter your password", text: $password)
+                                    .font(.system(size: 16))
+                                    .textContentType(.none)
+                                    .autocorrectionDisabled()
+                                    .textInputAutocapitalization(.never)
+                                    .focused($focusedField, equals: .password)
+                                    .submitLabel(isRegisterMode ? .next : .done)
+                                    .onSubmit {
+                                        if isRegisterMode {
+                                            focusedField = .confirmPassword
+                                        } else {
+                                            focusedField = nil
+                                        }
+                                    }
+                            }
+                            .padding(.horizontal, 20)
+                            .frame(height: 55)
+                            .background(
+                                RoundedRectangle(cornerRadius: 27.5)
+                                    .fill(Color.white)
+                                    .shadow(color: .black.opacity(0.05), radius: 8, x: 0, y: 4)
+                            )
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 27.5)
+                                    .stroke(focusedField == .password ? Color(red: 0.984, green: 0.435, blue: 0.573) : Color.black.opacity(0.1), lineWidth: focusedField == .password ? 2 : 1)
                             )
                             
-                            // Confirm password field (only for registration)
-                            if !isLoginMode {
-                                CustomPasswordField(
-                                    placeholder: "Confirm Password",
-                                    text: $confirmPassword,
-                                    showPassword: $showConfirmPassword
+                            // Confirm password field (only show for registration)
+                            if isRegisterMode {
+                                HStack(spacing: 12) {
+                                    // Icon
+                                    Image(systemName: "lock.fill")
+                                        .font(.system(size: 18, weight: .medium))
+                                        .foregroundColor(Color(red: 0.984, green: 0.435, blue: 0.573))
+                                        .frame(width: 20)
+                                    
+                                    // Text field
+                                    SecureField("Confirm your password", text: $confirmPassword)
+                                        .font(.system(size: 16))
+                                        .textContentType(.none)
+                                        .autocorrectionDisabled()
+                                        .textInputAutocapitalization(.never)
+                                        .focused($focusedField, equals: .confirmPassword)
+                                        .submitLabel(.done)
+                                        .onSubmit {
+                                            focusedField = nil
+                                        }
+                                }
+                                .padding(.horizontal, 20)
+                                .frame(height: 55)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 27.5)
+                                        .fill(Color.white)
+                                        .shadow(color: .black.opacity(0.05), radius: 8, x: 0, y: 4)
+                                )
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 27.5)
+                                        .stroke(focusedField == .confirmPassword ? Color(red: 0.984, green: 0.435, blue: 0.573) : Color.black.opacity(0.1), lineWidth: focusedField == .confirmPassword ? 2 : 1)
                                 )
                             }
                         }
                         .padding(.horizontal, 40)
                         
                         // Action button
-                        Button(action: handleAuthentication) {
+                        Button(action: {
+                            print("🔘 BUTTON TAPPED - Starting authentication...")
+                            // Add haptic feedback
+                            let impactFeedback = UIImpactFeedbackGenerator(style: .medium)
+                            impactFeedback.impactOccurred()
+                            handleAuthentication()
+                        }) {
                             HStack {
                                 if isLoading {
                                     ProgressView()
                                         .progressViewStyle(CircularProgressViewStyle(tint: .white))
                                         .scaleEffect(0.8)
                                 } else {
-                                    Text(isLoginMode ? "Sign In" : "Create Account")
+                                    Text(getButtonText())
                                         .font(.system(size: 18, weight: .bold))
+                                        .foregroundColor(.white)
+                                    Image(systemName: "arrow.right")
+                                        .font(.system(size: 16, weight: .bold))
                                         .foregroundColor(.white)
                                 }
                             }
@@ -177,14 +245,23 @@ struct LoginView: View {
                         .disabled(isLoading)
                         .padding(.horizontal, 40)
                         
-                        // Forgot password (only for login)
-                        if isLoginMode {
-                            Button(action: {}) {
-                                Text("Forgot Password?")
-                                    .font(.system(size: 16, weight: .medium))
-                                    .foregroundColor(Color(red: 0.984, green: 0.435, blue: 0.573))
-                            }
+                        // Info text
+                        Text(getInfoText())
+                            .font(.system(size: 14, weight: .medium))
+                            .foregroundColor(.black.opacity(0.6))
+                            .multilineTextAlignment(.center)
+                            .padding(.horizontal, 40)
                             .padding(.top, 10)
+                        
+                        // Debug button (remove in production)
+                        Button(action: {
+                            print("🧪 TEST BUTTON TAPPED - Starting Firestore test...")
+                            testFirestoreConnection()
+                        }) {
+                            Text("Test Firestore Connection")
+                                .font(.system(size: 12, weight: .medium))
+                                .foregroundColor(.blue)
+                                .padding(.vertical, 4)
                         }
                         
                         Spacer(minLength: 50)
@@ -193,8 +270,8 @@ struct LoginView: View {
             }
         }
         .navigationBarHidden(true)
-        .navigationDestination(isPresented: $navigateToHome) {
-            UserDetailsView()
+        .navigationDestination(isPresented: $navigateToOnboarding) {
+            OnboardingStage1View()
         }
         .alert("Authentication Error", isPresented: $showAlert) {
             Button("OK") { }
@@ -203,11 +280,44 @@ struct LoginView: View {
         }
     }
     
+    // MARK: - Helper Functions
+    private func getButtonText() -> String {
+        return isRegisterMode ? "Create Account" : "Sign In"
+    }
+    
+    private func getInfoText() -> String {
+        return isRegisterMode ? "Create your account with email and password" : "Sign in with your email and password"
+    }
+    
+    private func validatePassword() -> String? {
+        if password.count < 6 {
+            return "Password must be at least 6 characters long"
+        }
+        
+        // Check for at least one letter and one number
+        let hasLetter = password.rangeOfCharacter(from: .letters) != nil
+        let hasNumber = password.rangeOfCharacter(from: .decimalDigits) != nil
+        
+        if !hasLetter || !hasNumber {
+            return "Password must contain at least one letter and one number"
+        }
+        
+        return nil
+    }
+    
     // MARK: - Authentication Handler
     private func handleAuthentication() {
+        print("🔘 Create Account/Sign In button tapped!")
+        print("🔘 Email: '\(email)'")
+        print("🔘 Password: '\(password)'")
+        print("🔘 Confirm Password: '\(confirmPassword)'")
+        print("🔘 Register Mode: \(isRegisterMode)")
+        print("🔘 Is Loading: \(isLoading)")
+        
         // Basic validation
-        guard !email.isEmpty, !password.isEmpty else {
-            showAlert(message: "Please fill in all required fields")
+        guard !email.isEmpty else {
+            print("❌ Email is empty")
+            showAlert(message: "Please enter your email address")
             return
         }
         
@@ -216,9 +326,15 @@ struct LoginView: View {
             return
         }
         
-        if !isLoginMode {
-            guard !fullName.isEmpty, !confirmPassword.isEmpty else {
-                showAlert(message: "Please fill in all required fields")
+        guard !password.isEmpty else {
+            showAlert(message: isRegisterMode ? "Please create a password" : "Please enter your password")
+            return
+        }
+        
+        // Additional validation for registration
+        if isRegisterMode {
+            guard !confirmPassword.isEmpty else {
+                showAlert(message: "Please confirm your password")
                 return
             }
             
@@ -227,38 +343,37 @@ struct LoginView: View {
                 return
             }
             
-            guard password.count >= 6 else {
-                showAlert(message: "Password must be at least 6 characters long")
+            if let passwordError = validatePassword() {
+                showAlert(message: passwordError)
                 return
             }
         }
         
+        // Dismiss keyboard
+        focusedField = nil
+        
         isLoading = true
         
-        if isLoginMode {
-            authManager.login(email: email, password: password) { success, errorMessage in
+        if isRegisterMode {
+            // Create new account
+            authManager.createUserWithPassword(email: email, password: password) { success, errorMessage in
                 isLoading = false
                 
                 if success {
-                    showAlert(message: "Login successful! Welcome back!")
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
-                        navigateToHome = true
-                    }
+                    navigateToOnboarding = true
                 } else {
-                    showAlert(message: errorMessage ?? "Login failed")
+                    showAlert(message: errorMessage ?? "Failed to create account")
                 }
             }
         } else {
-            authManager.register(email: email, password: password, fullName: fullName) { success, errorMessage in
-                isLoading = false
-                
-                if success {
-                    showAlert(message: "Account created successfully! Welcome to ReformX!")
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
-                        navigateToHome = true
-                    }
-                } else {
-                    showAlert(message: errorMessage ?? "Registration failed")
+            // Sign in existing user
+            authManager.signInWithPassword(email: email, password: password) { success, errorMessage in
+            isLoading = false
+            
+            if success {
+                    navigateToOnboarding = true
+            } else {
+                    showAlert(message: errorMessage ?? "Failed to sign in")
                 }
             }
         }
@@ -269,6 +384,25 @@ struct LoginView: View {
         showAlert = true
     }
     
+    // MARK: - Debug Functions
+    
+    private func testFirestoreConnection() {
+        print("🧪 Test Firestore button tapped!")
+        print("🧪 Testing Firestore connection from LoginView...")
+        authManager.checkFirebaseAuth()
+        
+        authManager.testFirestoreConnection { success, errorMessage in
+            print("🧪 Firestore test result: \(success)")
+            if success {
+                print("✅ Firestore connection successful!")
+                showAlert(message: "✅ Firestore connection successful!")
+            } else {
+                print("❌ Firestore test failed: \(errorMessage ?? "Unknown error")")
+                showAlert(message: "❌ Firestore test failed: \(errorMessage ?? "Unknown error")")
+            }
+        }
+    }
+    
     private func isValidEmail(_ email: String) -> Bool {
         let emailRegex = "[A-Z0-9a-z._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,64}"
         let emailPredicate = NSPredicate(format:"SELF MATCHES %@", emailRegex)
@@ -276,248 +410,7 @@ struct LoginView: View {
     }
 }
 
-// MARK: - Custom Text Field Component
-struct CustomTextField: View {
-    let placeholder: String
-    @Binding var text: String
-    let icon: String
-    var keyboardType: UIKeyboardType = .default
-    var isSecure: Bool = false
-    
-    var body: some View {
-        HStack(spacing: 12) {
-            // Icon
-            Image(systemName: icon)
-                .font(.system(size: 18, weight: .medium))
-                .foregroundColor(Color(red: 0.984, green: 0.435, blue: 0.573))
-                .frame(width: 20)
-            
-            // Text field
-            if isSecure {
-                SecureField(placeholder, text: $text)
-                    .font(.system(size: 16))
-                    .keyboardType(keyboardType)
-                    .textContentType(.password)
-            } else {
-                TextField(placeholder, text: $text)
-                    .font(.system(size: 16))
-                    .keyboardType(keyboardType)
-                    .textContentType(placeholder.lowercased().contains("email") ? .emailAddress : .none)
-            }
-        }
-        .padding(.horizontal, 20)
-        .frame(height: 55)
-        .background(
-            RoundedRectangle(cornerRadius: 27.5)
-                .fill(Color.white)
-                .shadow(color: .black.opacity(0.05), radius: 8, x: 0, y: 4)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 27.5)
-                .stroke(Color.black.opacity(0.1), lineWidth: 1)
-        )
-    }
-}
 
-// MARK: - Custom Password Field with Show/Hide Toggle
-struct CustomPasswordField: View {
-    let placeholder: String
-    @Binding var text: String
-    @Binding var showPassword: Bool
-    
-    var body: some View {
-        HStack(spacing: 12) {
-            // Lock icon
-            Image(systemName: "lock.fill")
-                .font(.system(size: 18, weight: .medium))
-                .foregroundColor(Color(red: 0.984, green: 0.435, blue: 0.573))
-                .frame(width: 20)
-            
-            // Password field
-            if showPassword {
-                TextField(placeholder, text: $text)
-                    .font(.system(size: 16))
-                    .textContentType(.password)
-            } else {
-                SecureField(placeholder, text: $text)
-                    .font(.system(size: 16))
-                    .textContentType(.password)
-            }
-            
-            // Show/hide password button
-            Button(action: {
-                showPassword.toggle()
-            }) {
-                Image(systemName: showPassword ? "eye.slash.fill" : "eye.fill")
-                    .font(.system(size: 16, weight: .medium))
-                    .foregroundColor(Color(red: 0.984, green: 0.435, blue: 0.573))
-            }
-        }
-        .padding(.horizontal, 20)
-        .frame(height: 55)
-        .background(
-            RoundedRectangle(cornerRadius: 27.5)
-                .fill(Color.white)
-                .shadow(color: .black.opacity(0.05), radius: 8, x: 0, y: 4)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 27.5)
-                .stroke(Color.black.opacity(0.1), lineWidth: 1)
-        )
-    }
-}
-
-// MARK: - Custom Date Field Component
-struct CustomDateField: View {
-    let placeholder: String
-    @Binding var date: Date
-    let icon: String
-    
-    private let dateFormatter: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "d MMMM yyyy" // e.g., "1 October 1999"
-        return formatter
-    }()
-    
-    var body: some View {
-        HStack(spacing: 12) {
-            // Icon
-            Image(systemName: icon)
-                .font(.system(size: 18, weight: .medium))
-                .foregroundColor(Color(red: 0.984, green: 0.435, blue: 0.573))
-                .frame(width: 20)
-            
-            // Date text field
-            Text(dateFormatter.string(from: date))
-                .font(.system(size: 16))
-                .foregroundColor(.black)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .padding(.horizontal, 20)
-        .frame(height: 55)
-        .background(
-            RoundedRectangle(cornerRadius: 27.5)
-                .fill(Color.white)
-                .shadow(color: .black.opacity(0.05), radius: 8, x: 0, y: 4)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 27.5)
-                .stroke(Color.black.opacity(0.1), lineWidth: 1)
-        )
-        .overlay(
-            DatePickerInputView(date: $date)
-        )
-        .onTapGesture {
-            // Trigger the hidden text field to become first responder
-            DispatchQueue.main.async {
-                if let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
-                   let window = windowScene.windows.first {
-                    // Find and trigger the hidden text field
-                    if let textField = findTextField(in: window) {
-                        textField.becomeFirstResponder()
-                    }
-                }
-            }
-        }
-    }
-}
-
-// MARK: - Date Picker Input View (UIKit Integration)
-struct DatePickerInputView: UIViewRepresentable {
-    @Binding var date: Date
-    
-    func makeUIView(context: Context) -> UITextField {
-        let textField = UITextField()
-        textField.isHidden = true
-        textField.isUserInteractionEnabled = true
-        textField.backgroundColor = UIColor.clear
-        textField.tintColor = UIColor.clear // Hide the cursor
-        textField.tag = 999 // Give it a unique tag for identification
-        
-        // Create date picker
-        let datePicker = UIDatePicker()
-        datePicker.datePickerMode = .date
-        datePicker.preferredDatePickerStyle = .wheels
-        datePicker.maximumDate = Date() // Can't select future dates
-        datePicker.date = date
-        
-        // Create toolbar
-        let toolbar = UIToolbar()
-        toolbar.sizeToFit()
-        
-        // Create done button
-        let doneButton = UIBarButtonItem(
-            barButtonSystemItem: .done,
-            target: context.coordinator,
-            action: #selector(Coordinator.donePressed)
-        )
-        
-        // Create flexible space
-        let flexibleSpace = UIBarButtonItem(
-            barButtonSystemItem: .flexibleSpace,
-            target: nil,
-            action: nil
-        )
-        
-        // Add items to toolbar
-        toolbar.items = [flexibleSpace, doneButton]
-        
-        // Set input view and accessory view
-        textField.inputView = datePicker
-        textField.inputAccessoryView = toolbar
-        
-        // Store references
-        context.coordinator.datePicker = datePicker
-        context.coordinator.textField = textField
-        
-        // Ensure the date picker shows the correct initial date
-        DispatchQueue.main.async {
-            datePicker.date = date
-        }
-        
-        return textField
-    }
-    
-    func updateUIView(_ uiView: UITextField, context: Context) {
-        context.coordinator.datePicker?.date = date
-    }
-    
-    func makeCoordinator() -> Coordinator {
-        Coordinator(self)
-    }
-    
-    class Coordinator: NSObject {
-        let parent: DatePickerInputView
-        var datePicker: UIDatePicker?
-        var textField: UITextField?
-        
-        init(_ parent: DatePickerInputView) {
-            self.parent = parent
-        }
-        
-        @objc func donePressed() {
-            if let datePicker = datePicker {
-                parent.date = datePicker.date
-            }
-            textField?.resignFirstResponder()
-        }
-    }
-}
-
-// MARK: - Helper Function
-func findTextField(in view: UIView) -> UITextField? {
-    if let textField = view as? UITextField, textField.tag == 999 {
-        return textField
-    }
-    
-    for subview in view.subviews {
-        if let textField = findTextField(in: subview) {
-            return textField
-        }
-    }
-    
-    return nil
-}
 
 // MARK: - Preview
 #Preview {
