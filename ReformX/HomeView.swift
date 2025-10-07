@@ -161,8 +161,8 @@ private struct ExerciseListCard: View {
 // Users can access calorie logging, meals, and workout details from here
 struct HomeView: View {
     // MARK: - State Management
-    @State private var caloriesGoal: Int = 1300
-    @State private var caloriesConsumed: Int = 1000
+    @StateObject private var authManager = AuthenticationManager.shared
+    @StateObject private var dailyTrackingManager = DailyTrackingManager()
     @State private var activeSheet: SheetType?        // Controls which sheet is shown
     @State private var selectedTab: Int = 1           // Tracks which tab is selected for animations
     
@@ -182,8 +182,29 @@ struct HomeView: View {
     // MARK: - Computed Properties
     // Calculate progress percentage for the nutrition ring
     var progress: Double {
-        guard caloriesGoal > 0 else { return 0 }
-        return min(Double(caloriesConsumed) / Double(caloriesGoal), 1.0)
+        dailyTrackingManager.getProgressPercentage()
+    }
+    
+    // Get goal calories from user profile
+    var caloriesGoal: Int {
+        let goal = dailyTrackingManager.getGoalCaloriesToday()
+        print("🔥 HomeView: caloriesGoal = \(goal)")
+        return goal
+    }
+    
+    // Get consumed calories from daily tracking
+    var caloriesConsumed: Int {
+        dailyTrackingManager.getTotalCaloriesToday()
+    }
+    
+    // Get remaining calories
+    var remainingCalories: Int {
+        dailyTrackingManager.getRemainingCaloriesToday()
+    }
+    
+    // Get user's display name
+    var userDisplayName: String {
+        authManager.currentUser?.displayName ?? "User"
     }
     
     // MARK: - Sheet Type Enumeration
@@ -217,13 +238,63 @@ struct HomeView: View {
                             .resizable()
                             .scaledToFit()
                             .frame(width: 42, height: 42)
+                        
+                        Spacer()
+                        
+                        // Debug buttons
+                        HStack(spacing: 8) {
+                            Button("Refresh") {
+                                authManager.refreshUserData()
+                                dailyTrackingManager.loadCurrentDay()
+                            }
+                            .font(.caption)
+                            .foregroundColor(.blue)
+                            
+                            Button("+500") {
+                                dailyTrackingManager.addCalories(500) { success, error in
+                                    if success {
+                                        print("✅ Added 500 calories")
+                                    } else {
+                                        print("❌ Failed to add calories: \(error ?? "Unknown error")")
+                                    }
+                                }
+                            }
+                            .font(.caption)
+                            .foregroundColor(.green)
+                            
+                            Button("-200") {
+                                dailyTrackingManager.removeCalories(200) { success, error in
+                                    if success {
+                                        print("✅ Removed 200 calories")
+                                    } else {
+                                        print("❌ Failed to remove calories: \(error ?? "Unknown error")")
+                                    }
+                                }
+                            }
+                            .font(.caption)
+                            .foregroundColor(.red)
+                            
+                            Button("Recalc") {
+                                authManager.recalculateAndUpdateGoalCalories { success, error in
+                                    if success {
+                                        print("✅ Goal calories recalculated")
+                                        dailyTrackingManager.loadCurrentDay()
+                                    } else {
+                                        print("❌ Failed to recalculate: \(error ?? "Unknown error")")
+                                    }
+                                }
+                            }
+                            .font(.caption)
+                            .foregroundColor(.orange)
+                        }
                     }
                     .frame(maxWidth: .infinity, alignment: .center)
                     .padding(.top, 24)
+                    .padding(.horizontal, 20)
                     
                     // Nutrition section with progress ring and macro breakdown
                     VStack(alignment: .leading, spacing: 16) {
-                        Text("Hey Sumit,")
+                        Text("Hey \(userDisplayName),")
                             .font(.system(size: 22, weight: .bold))
                         Text("Today's Nutrition")
                             .font(.system(size: 34, weight: .bold))
@@ -263,6 +334,46 @@ struct HomeView: View {
                                     .fill(Color.white)
                             )
                             .shadow(color: accentPink.opacity(0.2), radius: 14, x: 0, y: 8)
+                            
+                            // Daily calorie goal summary
+                            HStack {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text("Daily Goal")
+                                        .font(.system(size: 14, weight: .medium))
+                                        .foregroundColor(.secondary)
+                                    Text("\(caloriesGoal) cal")
+                                        .font(.system(size: 18, weight: .bold))
+                                        .foregroundColor(.primary)
+                                }
+                                
+                                Spacer()
+                                
+                                VStack(alignment: .center, spacing: 4) {
+                                    Text("Remaining")
+                                        .font(.system(size: 14, weight: .medium))
+                                        .foregroundColor(.secondary)
+                                    Text("\(remainingCalories) cal")
+                                        .font(.system(size: 18, weight: .bold))
+                                        .foregroundColor(remainingCalories >= 0 ? .green : .red)
+                                }
+                                
+                                Spacer()
+                                
+                                VStack(alignment: .trailing, spacing: 4) {
+                                    Text("Progress")
+                                        .font(.system(size: 14, weight: .medium))
+                                        .foregroundColor(.secondary)
+                                    Text("\(Int(progress * 100))%")
+                                        .font(.system(size: 18, weight: .bold))
+                                        .foregroundColor(progress <= 0.8 ? .green : progress <= 1.0 ? .orange : .red)
+                                }
+                            }
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 12)
+                            .background(
+                                RoundedRectangle(cornerRadius: 8)
+                                    .fill(Color.gray.opacity(0.1))
+                            )
                         }
                     }
                     .foregroundColor(.black)
