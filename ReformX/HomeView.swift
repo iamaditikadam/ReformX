@@ -8,6 +8,7 @@
 //
 
 import SwiftUI
+import Combine
 
 // MARK: - Custom Shape for Bottom Navigation
 // We need this because SwiftUI's built-in cornerRadius rounds all corners,
@@ -28,30 +29,44 @@ struct RoundedCorners: Shape {
 
 // MARK: - Nutrition Progress Ring Component
 // This creates a circular progress indicator that fills based on calorie consumption
-// The color changes dynamically from green (good) to red (over goal) as progress increases
+// The color changes dynamically from red (0%) to green (100%) with translucent appearance
 struct NutritionRing: View {
     let progress: Double
     let caloriesGoal: Int
     let caloriesConsumed: Int
     
-    // Calculate color based on progress - green when under goal, red when over
-    private var ringColor: Color {
-        if progress <= 0.8 { return .green }      // Under 80% = green (good)
-        else if progress <= 1.0 { return .orange } // 80-100% = orange (caution)
-        else { return .red }                       // Over 100% = red (over goal)
+    // Calculate dynamic color based on progress - red at 0%, green at 100%
+    private var dynamicColor: Color {
+        // Interpolate between red (0%) and green (100%)
+        // Red: hue = 0, Green: hue = 0.33 (120 degrees)
+        let hue = progress * 0.33
+        return Color(hue: hue, saturation: 0.8, brightness: 0.9).opacity(0.7)
     }
     
     var body: some View {
         ZStack {
-            // Background circle (always visible)
+            // Background circle (translucent gray)
             Circle()
-                .stroke(Color.gray.opacity(0.2), lineWidth: 12)
+                .stroke(Color.gray.opacity(0.15), lineWidth: 12)
                 .frame(width: 120, height: 120)
             
-            // Progress circle (fills based on consumption)
+            // Progress circle (translucent with dynamic color)
             Circle()
                 .trim(from: 0, to: progress)
-                .stroke(ringColor, style: StrokeStyle(lineWidth: 12, lineCap: .round))
+                .stroke(
+                    AngularGradient(
+                        gradient: Gradient(colors: [
+                            Color.red.opacity(0.7),      // Start with translucent red
+                            Color.orange.opacity(0.7),   // Middle with translucent orange  
+                            Color.yellow.opacity(0.7),   // Yellow-orange transition
+                            Color.green.opacity(0.7)     // End with translucent green
+                        ]),
+                        center: .center,
+                        startAngle: .degrees(-90),
+                        endAngle: .degrees(270)
+                    ),
+                    style: StrokeStyle(lineWidth: 12, lineCap: .round)
+                )
                 .frame(width: 120, height: 120)
                 .rotationEffect(.degrees(-90)) // Start from top instead of right
                 .animation(.easeInOut(duration: 1.0), value: progress)
@@ -163,6 +178,7 @@ struct HomeView: View {
     // MARK: - State Management
     @StateObject private var authManager = AuthenticationManager.shared
     @StateObject private var dailyTrackingManager = DailyTrackingManager()
+    @StateObject private var loggedFoodManager = LoggedFoodManager()
     @State private var activeSheet: SheetType?        // Controls which sheet is shown
     @State private var selectedTab: Int = 1           // Tracks which tab is selected for animations
     
@@ -192,9 +208,9 @@ struct HomeView: View {
         return goal
     }
     
-    // Get consumed calories from daily tracking
+    // Get consumed calories from logged foods (more accurate)
     var caloriesConsumed: Int {
-        dailyTrackingManager.getTotalCaloriesToday()
+        return loggedFoodManager.getTotalCaloriesToday()
     }
     
     // Get remaining calories
@@ -244,8 +260,7 @@ struct HomeView: View {
                         // Debug buttons
                         HStack(spacing: 8) {
                             Button("Refresh") {
-                                authManager.refreshUserData()
-                                dailyTrackingManager.loadCurrentDay()
+                                refreshDashboardData()
                             }
                             .font(.caption)
                             .foregroundColor(.blue)
@@ -299,36 +314,47 @@ struct HomeView: View {
                         Text("Today's Nutrition")
                             .font(.system(size: 34, weight: .bold))
 
-                        VStack(alignment: .leading, spacing: 16) {
-                            HStack(alignment: .center, spacing: 24) {
-                                // Left side: Animated progress ring
+                        VStack(alignment: .center, spacing: 16) {
+                            HStack(alignment: .center, spacing: 32) {
+                                // Left side: Animated progress ring (moved slightly left)
+                                Spacer()
                                 NutritionRing(progress: progress, caloriesGoal: caloriesGoal, caloriesConsumed: caloriesConsumed)
                                 
-                                // Right side: Macro breakdown (carbs, protein, fats)
+                                Spacer()
+                                
+                                // Right side: Macro breakdown (carbs, protein, fats) - keeping in place
                                 VStack(alignment: .leading, spacing: 10) {
-                                    Group {
+                                    HStack(alignment: .firstTextBaseline, spacing: 4) {
                                         Text("Carbs")
-                                            .font(.system(size: 18, weight: .bold))
+                                            .font(.system(size: 14, weight: .medium))
                                             .foregroundColor(.blue)
-                                        Text("140 g")
+                                        Text("\(Int(loggedFoodManager.getTotalCarbsToday()))g")
+                                            .font(.system(size: 18, weight: .bold))
+                                            .foregroundColor(.black)
                                     }
-                                    Group {
+                                    HStack(alignment: .firstTextBaseline, spacing: 4) {
                                         Text("Protein")
-                                            .font(.system(size: 18, weight: .bold))
+                                            .font(.system(size: 14, weight: .medium))
                                             .foregroundColor(.purple)
-                                        Text("27 g")
-                                    }
-                                    Group {
-                                        Text("Fats")
+                                        Text("\(Int(loggedFoodManager.getTotalProteinToday()))g")
                                             .font(.system(size: 18, weight: .bold))
+                                            .foregroundColor(.black)
+                                    }
+                                    HStack(alignment: .firstTextBaseline, spacing: 4) {
+                                        Text("Fats")
+                                            .font(.system(size: 14, weight: .medium))
                                             .foregroundColor(.orange)
-                                        Text("45 g")
+                                        Text("\(Int(loggedFoodManager.getTotalFatsToday()))g")
+                                            .font(.system(size: 18, weight: .bold))
+                                            .foregroundColor(.black)
                                     }
                                 }
                                 .foregroundColor(.black)
+                                
+                                Spacer()
                             }
                             .padding(16)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .frame(maxWidth: .infinity, alignment: .center)
                             .background(
                                 RoundedRectangle(cornerRadius: 12)
                                     .fill(Color.white)
@@ -378,6 +404,33 @@ struct HomeView: View {
                     }
                     .foregroundColor(.black)
                     .padding(.horizontal, 20)
+                    
+                    // Logged Foods Section
+                    if !loggedFoodManager.loggedFoods.isEmpty {
+                        VStack(alignment: .leading, spacing: 16) {
+                            Text("Today's Logged Foods")
+                                .font(.system(size: 24, weight: .bold))
+                                .foregroundColor(.black)
+                                .padding(.horizontal, 20)
+                            
+                            VStack(spacing: 12) {
+                                ForEach(loggedFoodManager.loggedFoods.prefix(5)) { loggedFood in
+                                    LoggedFoodRow(loggedFood: loggedFood, accentPink: accentPink)
+                                        .onTapGesture {
+                                            // Could add edit functionality here
+                                        }
+                                }
+                                
+                                if loggedFoodManager.loggedFoods.count > 5 {
+                                    Text("+ \(loggedFoodManager.loggedFoods.count - 5) more foods")
+                                        .font(.system(size: 14, weight: .medium))
+                                        .foregroundColor(.gray)
+                                        .padding(.horizontal, 20)
+                                }
+                            }
+                        }
+                        .padding(.bottom, 20)
+                    }
                     
                     // Workout section - entire card is clickable and navigates to workout page
                     NavigationLink(destination: WorkoutView()) {
@@ -495,6 +548,11 @@ struct HomeView: View {
             case .logCalories:
                 LogCaloriesView()
                     .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .onDisappear {
+                        // Refresh logged foods when LogCaloriesView is dismissed
+                        loggedFoodManager.loadLoggedFoods()
+                        dailyTrackingManager.loadCurrentDay()
+                    }
             case .meals:
                 MealsView()
                     .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -504,6 +562,85 @@ struct HomeView: View {
             }
         }
         .animation(.spring(response: 0.5, dampingFraction: 0.8), value: activeSheet)
+        .onAppear {
+            // Refresh all data when user navigates to dashboard
+            refreshDashboardData()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+            // Refresh data when app becomes active (user returns from background)
+            refreshDashboardData()
+        }
+    }
+    
+    // MARK: - Private Methods
+    
+    /// Refreshes all dashboard data from various sources
+    private func refreshDashboardData() {
+        print("🔄 HomeView: Refreshing dashboard data...")
+        
+        // Refresh logged foods
+        loggedFoodManager.loadLoggedFoods()
+        
+        // Refresh daily tracking data
+        dailyTrackingManager.loadCurrentDay()
+        
+        // Refresh user authentication data
+        authManager.refreshUserData()
+        
+        print("✅ HomeView: Dashboard data refresh initiated")
+    }
+}
+
+// MARK: - Logged Food Row Component
+struct LoggedFoodRow: View {
+    let loggedFood: LoggedFood
+    let accentPink: Color
+    
+    var body: some View {
+        HStack(spacing: 12) {
+            // Food icon
+            Image(systemName: "fork.knife")
+                .font(.system(size: 16))
+                .foregroundColor(accentPink)
+                .frame(width: 32, height: 32)
+                .background(
+                    Circle()
+                        .fill(accentPink.opacity(0.1))
+                )
+            
+            // Food details
+            VStack(alignment: .leading, spacing: 4) {
+                Text(loggedFood.usdaFood.description)
+                    .font(.system(size: 16, weight: .medium))
+                    .foregroundColor(.black)
+                    .lineLimit(1)
+                
+                Text("\(loggedFood.servingSize, specifier: "%.0f")g • \(loggedFood.calories) kcal")
+                    .font(.system(size: 14))
+                    .foregroundColor(.gray)
+            }
+            
+            Spacer()
+            
+            // Time
+            Text(timeString(from: loggedFood.loggedAt))
+                .font(.system(size: 12))
+                .foregroundColor(.gray)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .background(
+            RoundedRectangle(cornerRadius: 12)
+                .fill(Color.white)
+                .shadow(color: Color.black.opacity(0.05), radius: 4, x: 0, y: 2)
+        )
+        .padding(.horizontal, 20)
+    }
+    
+    private func timeString(from date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.timeStyle = .short
+        return formatter.string(from: date)
     }
 }
 
