@@ -68,7 +68,8 @@ private struct MealRow: View {
 private struct MealsHeader: View {
     let isViewAnimated: Bool
     let onClose: () -> Void
-    let onAddMeal: () -> Void
+    let onGeneratePlan: () -> Void
+    let isLoading: Bool
     
     var body: some View {
         HStack {
@@ -90,14 +91,33 @@ private struct MealsHeader: View {
             
             Spacer()
             
-            Button(action: onAddMeal) {
-                Image(systemName: "plus.circle.fill")
-                    .font(.system(size: 24))
-                    .foregroundColor(accentPink)
-                    .scaleEffect(isViewAnimated ? 1.0 : 0.8)
-                    .opacity(isViewAnimated ? 1.0 : 0.0)
-                    .animation(.spring(response: 0.8, dampingFraction: 0.8).delay(0.2), value: isViewAnimated)
+            Button(action: onGeneratePlan) {
+                HStack(spacing: 8) {
+                    if isLoading {
+                        ProgressView()
+                            .scaleEffect(0.8)
+                            .foregroundColor(.white)
+                    } else {
+                        Image(systemName: "wand.and.stars")
+                            .font(.system(size: 16, weight: .medium))
+                    }
+                    
+                    Text(isLoading ? "Generating..." : "Generate")
+                        .font(.system(size: 14, weight: .semibold))
+                }
+                .foregroundColor(.white)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .background(
+                    RoundedRectangle(cornerRadius: 20)
+                        .fill(accentPink)
+                        .opacity(isLoading ? 0.7 : 1.0)
+                )
+                .scaleEffect(isViewAnimated ? 1.0 : 0.8)
+                .opacity(isViewAnimated ? 1.0 : 0.0)
+                .animation(.spring(response: 0.8, dampingFraction: 0.8).delay(0.2), value: isViewAnimated)
             }
+            .disabled(isLoading)
         }
         .padding(.horizontal, 20)
         .padding(.top, 16)
@@ -105,81 +125,66 @@ private struct MealsHeader: View {
     }
 }
 
-// MARK: - Animated Search Bar Component
-private struct MealsSearchBar: View {
-    @Binding var searchText: String
-    let isViewAnimated: Bool
-    
-    var body: some View {
-        HStack {
-            Image(systemName: "magnifyingglass")
-                .foregroundColor(.gray)
-                .font(.system(size: 16))
-            
-            TextField("Search meals...", text: $searchText)
-                .font(.system(size: 16))
-                .foregroundColor(.black)
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(Color.white)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12)
-                        .stroke(Color.black.opacity(0.2), lineWidth: 1)
-                )
-        )
-        .padding(.horizontal, 20)
-        .padding(.bottom, 24)
-        .offset(y: isViewAnimated ? 0 : 20)
-        .opacity(isViewAnimated ? 1.0 : 0.0)
-        .animation(.spring(response: 0.8, dampingFraction: 0.8).delay(0.3), value: isViewAnimated)
-    }
-}
-
-// MARK: - Animated Meal List Component
-private struct MealsList: View {
-    let meals: [Meal]
-    let isViewAnimated: Bool
-    
-    var body: some View {
-        ScrollView {
-            VStack(spacing: 12) {
-                ForEach(Array(meals.enumerated()), id: \.offset) { index, meal in
-                    NavigationLink(destination: MealDetailView(meal: meal)) {
-                        MealRow(meal: meal)
-                            .scaleEffect(isViewAnimated ? 1.0 : 0.95)
-                            .opacity(isViewAnimated ? 1.0 : 0.0)
-                            .offset(y: isViewAnimated ? 0 : 20)
-                            .animation(.spring(response: 0.6, dampingFraction: 0.7).delay(0.4 + Double(index) * 0.1), value: isViewAnimated)
-                    }
-                    .buttonStyle(PlainButtonStyle())
-                }
-            }
-            .padding(.horizontal, 20)
-        }
-    }
-}
 
 struct MealsView: View {
     @Environment(\.dismiss) private var dismiss
-    @State private var searchText = ""
-    @State private var meals: [Meal] = [
-        Meal(name: "Chicken & Veggies", calories: 450, carbs: 30, protein: 40, fats: 18, cookTimeMinutes: 30, description: "A healthy and balanced meal with grilled chicken and steamed vegetables.", steps: ["Grill chicken breast.", "Steam mixed vegetables.", "Serve hot."]),
-        Meal(name: "Salmon Salad", calories: 380, carbs: 25, protein: 35, fats: 15, cookTimeMinutes: 20, description: "Light and refreshing salad with pan-seared salmon.", steps: ["Cook salmon fillet.", "Prepare mixed greens.", "Combine and dress."]),
-        Meal(name: "Lentil Soup", calories: 300, carbs: 45, protein: 18, fats: 8, cookTimeMinutes: 45, description: "Hearty vegetarian lentil soup.", steps: ["Sauté vegetables.", "Add lentils and broth.", "Simmer until tender."])
-    ]
-    @State private var showingAddMealSheet = false
-    @State private var isViewAnimated = false
+    @StateObject private var mealPlanService = MealPlanService()
+    @StateObject private var authManager = AuthenticationManager.shared
+    @StateObject private var dailyTrackingManager = DailyTrackingManager()
     
-    private var filteredMeals: [Meal] {
-        if searchText.isEmpty {
-            return meals
-        } else {
-            return meals.filter { $0.name.localizedCaseInsensitiveContains(searchText) }
+    @State private var isViewAnimated = false
+    @State private var preferences = MealPlanPreferences.defaultPreferences
+    
+    // Computed property to get user-specific meal preferences
+    private var userMealPreferences: MealPlanPreferences {
+        guard let user = authManager.currentUser else {
+            return MealPlanPreferences.defaultPreferences
         }
+        
+        // Use user's calculated goal calories
+        let goalCalories = user.goalCalories ?? 2000
+        
+        // DEBUG: Log user data from onboarding
+        print("🔍 MealsView: User data from onboarding:")
+        print("📊 Goal Calories: \(goalCalories)")
+        print("📊 Dietary Requirements: \(user.dietaryRequirements ?? [])")
+        print("📊 Dietary Requirements Count: \(user.dietaryRequirements?.count ?? 0)")
+        print("📊 First Dietary Requirement: \(user.dietaryRequirements?.first ?? "nil")")
+        print("📊 Fitness Goal: \(user.goal ?? "none")")
+        
+        // Use dietary requirements directly from onboarding (no mapping needed)
+        let diet: String?
+        if let requirements = user.dietaryRequirements, !requirements.isEmpty {
+            let firstRequirement = requirements.first?.lowercased()
+            // If user selected "None", treat as null (balanced)
+            diet = firstRequirement == "none" ? nil : firstRequirement
+        } else {
+            diet = nil // No dietary requirements = balanced
+        }
+        
+        // DEBUG: Log diet from onboarding
+        print("📊 Diet from Onboarding: \(diet ?? "balanced (none)")")
+        
+        // Extract allergens and dislikes from dietary requirements
+        let (allergens, dislikes) = extractAllergensAndDislikes(user.dietaryRequirements)
+        
+        // Determine macro split based on fitness goal
+        let macroSplit = determineMacroSplit(for: user.goal)
+        
+        // DEBUG: Log macro split calculation
+        print("📊 Fitness Goal: \(user.goal ?? "none")")
+        print("📊 Calculated Macro Split: \(Int(macroSplit.protein))%P, \(Int(macroSplit.carbs))%C, \(Int(macroSplit.fat))%F")
+        
+        return MealPlanPreferences(
+            goalCalories: goalCalories,
+            macroSplit: macroSplit,
+            diet: diet,
+            allergens: allergens,
+            dislikes: dislikes,
+            mealsPerDay: 3 // Default to 3 meals per day
+        )
     }
+    
     
     var body: some View {
         NavigationView {
@@ -191,16 +196,120 @@ struct MealsView: View {
                             dismiss()
                         }
                     },
-                    onAddMeal: {
-                        withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
-                            showingAddMealSheet = true
+                    onGeneratePlan: {
+                        Task {
+                            await mealPlanService.generateMealPlan(preferences: userMealPreferences)
                         }
-                    }
+                    },
+                    isLoading: mealPlanService.isLoading
                 )
                 
-                MealsSearchBar(searchText: $searchText, isViewAnimated: isViewAnimated)
+                // Daily Recommended Meal Plan Content
+                ScrollView {
+                    VStack(spacing: 20) {
+                        // Header Title
+                        VStack(spacing: 8) {
+                            Text("Our Recommended Meal Plan")
+                                .font(.system(size: 24, weight: .bold))
+                                .foregroundColor(.black)
+                            
+                            Text("Powered by AWS & USDA Nutrition Data")
+                                .font(.system(size: 14, weight: .medium))
+                                .foregroundColor(.gray)
+                            
+        // Debug: Show user preferences being used
+        if let user = authManager.currentUser {
+            VStack(spacing: 4) {
+                Text("Personalized for you:")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundColor(.gray)
                 
-                MealsList(meals: filteredMeals, isViewAnimated: isViewAnimated)
+                HStack(spacing: 8) {
+                    Text("\(userMealPreferences.goalCalories) cal")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundColor(.blue)
+                    
+                    Text((userMealPreferences.diet ?? "none").capitalized)
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundColor(.green)
+                    
+                    Text("\(Int(userMealPreferences.macroSplit.protein))%P")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundColor(.purple)
+                }
+                
+                // Show fitness goal
+                if let goal = user.goal {
+                    Text("Goal: \(goal)")
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundColor(.blue)
+                }
+                
+                // DEBUG: Show raw dietary requirements
+                if let requirements = user.dietaryRequirements, !requirements.isEmpty {
+                    Text("Diet: \(requirements.joined(separator: ", "))")
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundColor(.orange)
+                }
+            }
+            .padding(.top, 4)
+        }
+                        }
+                        .padding(.top, 20)
+                        .offset(y: isViewAnimated ? 0 : 20)
+                        .opacity(isViewAnimated ? 1.0 : 0.0)
+                        .animation(.spring(response: 0.8, dampingFraction: 0.8).delay(0.1), value: isViewAnimated)
+                        
+                        // Daily Summary Card
+                        if case .loaded(let mealPlan) = mealPlanService.mealPlanState {
+                            DailySummaryCard(
+                                dailyTotals: mealPlan.dailyTotals,
+                                isViewAnimated: isViewAnimated
+                            )
+                            .padding(.horizontal, 20)
+                        }
+                        
+                        // Meal Plan Content
+                        switch mealPlanService.mealPlanState {
+                        case .idle:
+                            MealPlanEmptyState(
+                                isViewAnimated: isViewAnimated,
+                                onGeneratePlan: {
+                                    Task {
+                                        await mealPlanService.generateMealPlan(preferences: userMealPreferences)
+                                    }
+                                }
+                            )
+                            
+                        case .loading:
+                            MealPlanLoadingState(isViewAnimated: isViewAnimated)
+                            
+                        case .loaded(let mealPlan):
+                            LazyVStack(spacing: 16) {
+                                ForEach(Array(mealPlan.meals.enumerated()), id: \.offset) { index, meal in
+                                    MealCard(
+                                        meal: meal,
+                                        isViewAnimated: isViewAnimated,
+                                        animationDelay: Double(index) * 0.1
+                                    )
+                                }
+                            }
+                            .padding(.horizontal, 20)
+                            
+                        case .error(let message):
+                            MealPlanErrorState(
+                                message: message,
+                                isViewAnimated: isViewAnimated,
+                                onRetry: {
+                                    Task {
+                                        await mealPlanService.generateMealPlan(preferences: userMealPreferences)
+                                    }
+                                }
+                            )
+                        }
+                    }
+                    .padding(.bottom, 20)
+                }
             }
             .background(Color.white)
             .navigationBarHidden(true)
@@ -208,9 +317,6 @@ struct MealsView: View {
                 withAnimation {
                     isViewAnimated = true
                 }
-            }
-            .sheet(isPresented: $showingAddMealSheet) {
-                AddMealSheet(meals: $meals)
             }
         }
         .transition(.asymmetric(
@@ -350,6 +456,95 @@ private struct MealDetailView: View {
             .sheet(isPresented: $showingLogCalories) {
                 LogCaloriesView()
             }
+        }
+    }
+}
+
+// MARK: - Helper Functions for User Data Mapping
+
+extension MealsView {
+    
+    
+    /// Extracts allergens and dislikes from dietary requirements
+    private func extractAllergensAndDislikes(_ requirements: [String]?) -> (allergens: [String], dislikes: [String]) {
+        guard let requirements = requirements else {
+            return ([], [])
+        }
+        
+        var allergens: [String] = []
+        var dislikes: [String] = []
+        
+        for requirement in requirements {
+            let lowercased = requirement.lowercased()
+            
+            // Map dietary requirements to allergens
+            if lowercased.contains("dairy") || lowercased.contains("lactose") {
+                allergens.append("dairy")
+            }
+            if lowercased.contains("gluten") {
+                allergens.append("gluten")
+            }
+            if lowercased.contains("nuts") {
+                allergens.append("nuts")
+            }
+            if lowercased.contains("soy") {
+                allergens.append("soy")
+            }
+            if lowercased.contains("eggs") {
+                allergens.append("eggs")
+            }
+            if lowercased.contains("shellfish") {
+                allergens.append("shellfish")
+            }
+            
+            // For vegan/vegetarian, avoid animal products
+            if lowercased.contains("vegan") {
+                allergens.append(contentsOf: ["dairy", "eggs", "meat", "fish", "shellfish"])
+            }
+            if lowercased.contains("vegetarian") {
+                allergens.append(contentsOf: ["meat", "fish", "shellfish"])
+            }
+        }
+        
+        // Remove duplicates
+        allergens = Array(Set(allergens))
+        
+        return (allergens, dislikes)
+    }
+    
+    /// Determines macro split based on fitness goal
+    private func determineMacroSplit(for goal: String?) -> MealPlanRequest.MacroSplit {
+        guard let goal = goal else {
+            return MealPlanRequest.MacroSplit(carbs: 45.0, protein: 25.0, fat: 30.0)
+        }
+        
+        let lowercasedGoal = goal.lowercased()
+        
+        // Match exact goal strings from onboarding
+        switch lowercasedGoal {
+        case "lose weight":
+            // Higher protein, moderate carbs for weight loss and muscle preservation
+            return MealPlanRequest.MacroSplit(carbs: 30.0, protein: 40.0, fat: 30.0)
+            
+        case "build muscle":
+            // High protein, moderate carbs for muscle building
+            return MealPlanRequest.MacroSplit(carbs: 35.0, protein: 45.0, fat: 20.0)
+            
+        case "maintain current weight":
+            // Balanced macros for maintenance
+            return MealPlanRequest.MacroSplit(carbs: 45.0, protein: 25.0, fat: 30.0)
+            
+        case "gain weight":
+            // Higher protein and carbs for muscle building and weight gain
+            return MealPlanRequest.MacroSplit(carbs: 40.0, protein: 35.0, fat: 25.0)
+            
+        case "improve fitness":
+            // Balanced macros for general fitness
+            return MealPlanRequest.MacroSplit(carbs: 45.0, protein: 25.0, fat: 30.0)
+            
+        default:
+            // Default balanced macros
+            return MealPlanRequest.MacroSplit(carbs: 45.0, protein: 25.0, fat: 30.0)
         }
     }
 }

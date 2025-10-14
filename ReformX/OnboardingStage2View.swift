@@ -458,14 +458,24 @@ struct OnboardingStage2View: View {
         isLoading = true
         
         // Prepare data for stage 2
+        let dietaryRequirements = selectedDietaryRequirements.isEmpty ? [] : [selectedDietaryRequirements]
+        
         let stage2Data: [String: Any] = [
             "heightCm": normalizedHeightCm,
             "weightKg": normalizedWeightKg,
             "preferredUnitSystem": isMetricSystem ? "metric" : "imperial",
-            "dietaryRequirements": selectedDietaryRequirements,
+            "dietaryRequirements": dietaryRequirements,
             "activityLevel": selectedActivityLevel,
             "goal": selectedGoal
         ]
+        
+        // DEBUG: Log what we're saving
+        print("🔍 OnboardingStage2: Saving stage 2 data:")
+        print("📊 Selected Dietary Requirements: '\(selectedDietaryRequirements)'")
+        print("📊 Dietary Requirements Array: \(dietaryRequirements)")
+        print("📊 Goal: '\(selectedGoal)'")
+        print("📊 Activity Level: '\(selectedActivityLevel)'")
+        print("📊 Will save dietaryRequirements as: \(type(of: dietaryRequirements))")
         
         authManager.completeOnboarding(stage2Data: stage2Data) { success, errorMessage in
             isLoading = false

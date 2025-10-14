@@ -27,20 +27,44 @@ struct RoundedCorners: Shape {
     }
 }
 
-// MARK: - Nutrition Progress Ring Component
-// This creates a circular progress indicator that fills based on calorie consumption
-// The color changes dynamically from red (0%) to green (100%) with translucent appearance
+// MARK: - Segmented Macro Progress Ring Component
+// This creates a circular progress indicator with segmented colors showing macro breakdown
+// Blue for carbs, Purple for protein, Orange for fats
 struct NutritionRing: View {
     let progress: Double
     let caloriesGoal: Int
     let caloriesConsumed: Int
+    let carbsCalories: Int
+    let proteinCalories: Int
+    let fatsCalories: Int
     
-    // Calculate dynamic color based on progress - red at 0%, green at 100%
-    private var dynamicColor: Color {
-        // Interpolate between red (0%) and green (100%)
-        // Red: hue = 0, Green: hue = 0.33 (120 degrees)
-        let hue = progress * 0.33
-        return Color(hue: hue, saturation: 0.8, brightness: 0.9).opacity(0.7)
+    // Calculate segment proportions
+    private var carbsProportion: Double {
+        guard caloriesConsumed > 0 else { return 0 }
+        return Double(carbsCalories) / Double(caloriesConsumed)
+    }
+    
+    private var proteinProportion: Double {
+        guard caloriesConsumed > 0 else { return 0 }
+        return Double(proteinCalories) / Double(caloriesConsumed)
+    }
+    
+    private var fatsProportion: Double {
+        guard caloriesConsumed > 0 else { return 0 }
+        return Double(fatsCalories) / Double(caloriesConsumed)
+    }
+    
+    // Calculate segment angles
+    private var carbsAngle: Double {
+        carbsProportion * progress * 360
+    }
+    
+    private var proteinAngle: Double {
+        proteinProportion * progress * 360
+    }
+    
+    private var fatsAngle: Double {
+        fatsProportion * progress * 360
     }
     
     var body: some View {
@@ -50,26 +74,44 @@ struct NutritionRing: View {
                 .stroke(Color.gray.opacity(0.15), lineWidth: 12)
                 .frame(width: 120, height: 120)
             
-            // Progress circle (translucent with dynamic color)
-            Circle()
-                .trim(from: 0, to: progress)
-                .stroke(
-                    AngularGradient(
-                        gradient: Gradient(colors: [
-                            Color.red.opacity(0.7),      // Start with translucent red
-                            Color.orange.opacity(0.7),   // Middle with translucent orange  
-                            Color.yellow.opacity(0.7),   // Yellow-orange transition
-                            Color.green.opacity(0.7)     // End with translucent green
-                        ]),
-                        center: .center,
-                        startAngle: .degrees(-90),
-                        endAngle: .degrees(270)
-                    ),
-                    style: StrokeStyle(lineWidth: 12, lineCap: .round)
-                )
-                .frame(width: 120, height: 120)
-                .rotationEffect(.degrees(-90)) // Start from top instead of right
-                .animation(.easeInOut(duration: 1.0), value: progress)
+            // Carbs segment (Blue)
+            if carbsAngle > 0 {
+                Circle()
+                    .trim(from: 0, to: carbsAngle / 360)
+                    .stroke(
+                        Color.blue.opacity(0.8),
+                        style: StrokeStyle(lineWidth: 12, lineCap: .round)
+                    )
+                    .frame(width: 120, height: 120)
+                    .rotationEffect(.degrees(-90))
+                    .animation(.easeInOut(duration: 1.0), value: carbsAngle)
+            }
+            
+            // Protein segment (Purple)
+            if proteinAngle > 0 {
+                Circle()
+                    .trim(from: carbsAngle / 360, to: (carbsAngle + proteinAngle) / 360)
+                    .stroke(
+                        Color.purple.opacity(0.8),
+                        style: StrokeStyle(lineWidth: 12, lineCap: .round)
+                    )
+                    .frame(width: 120, height: 120)
+                    .rotationEffect(.degrees(-90))
+                    .animation(.easeInOut(duration: 1.0), value: proteinAngle)
+            }
+            
+            // Fats segment (Orange)
+            if fatsAngle > 0 {
+                Circle()
+                    .trim(from: (carbsAngle + proteinAngle) / 360, to: progress)
+                    .stroke(
+                        Color.orange.opacity(0.8),
+                        style: StrokeStyle(lineWidth: 12, lineCap: .round)
+                    )
+                    .frame(width: 120, height: 120)
+                    .rotationEffect(.degrees(-90))
+                    .animation(.easeInOut(duration: 1.0), value: fatsAngle)
+            }
             
             // Center text showing current calories
             VStack(spacing: 2) {
@@ -218,6 +260,19 @@ struct HomeView: View {
         dailyTrackingManager.getRemainingCaloriesToday()
     }
     
+    // Calculate macro calories from logged foods
+    var carbsCalories: Int {
+        Int(loggedFoodManager.getTotalCarbsToday() * 4) // 4 calories per gram of carbs
+    }
+    
+    var proteinCalories: Int {
+        Int(loggedFoodManager.getTotalProteinToday() * 4) // 4 calories per gram of protein
+    }
+    
+    var fatsCalories: Int {
+        Int(loggedFoodManager.getTotalFatsToday() * 9) // 9 calories per gram of fat
+    }
+    
     // Get user's display name
     var userDisplayName: String {
         authManager.currentUser?.displayName ?? "User"
@@ -314,16 +369,37 @@ struct HomeView: View {
                         Text("Today's Nutrition")
                             .font(.system(size: 34, weight: .bold))
 
-                        VStack(alignment: .center, spacing: 16) {
-                            HStack(alignment: .center, spacing: 32) {
-                                // Left side: Animated progress ring (moved slightly left)
-                                Spacer()
-                                NutritionRing(progress: progress, caloriesGoal: caloriesGoal, caloriesConsumed: caloriesConsumed)
+                        HStack(spacing: 16) {
+                            // Left Container: Segmented Macro Ring
+                            VStack(spacing: 12) {
+                                Text("Today's Progress")
+                                    .font(.system(size: 16, weight: .semibold))
+                                    .foregroundColor(.gray)
                                 
-                                Spacer()
+                                NutritionRing(
+                                    progress: progress,
+                                    caloriesGoal: caloriesGoal,
+                                    caloriesConsumed: caloriesConsumed,
+                                    carbsCalories: carbsCalories,
+                                    proteinCalories: proteinCalories,
+                                    fatsCalories: fatsCalories
+                                )
+                            }
+                            .padding(16)
+                            .frame(maxWidth: .infinity)
+                            .background(
+                                RoundedRectangle(cornerRadius: 12)
+                                    .fill(Color.white)
+                            )
+                            .shadow(color: accentPink.opacity(0.2), radius: 14, x: 0, y: 8)
+                            
+                            // Right Container: Macro Breakdown
+                            VStack(spacing: 12) {
+                                Text("Macros Eaten")
+                                    .font(.system(size: 16, weight: .semibold))
+                                    .foregroundColor(.gray)
                                 
-                                // Right side: Macro breakdown (carbs, protein, fats) - keeping in place
-                                VStack(alignment: .leading, spacing: 10) {
+                                VStack(alignment: .leading, spacing: 12) {
                                     HStack(alignment: .firstTextBaseline, spacing: 4) {
                                         Text("Carbs")
                                             .font(.system(size: 14, weight: .medium))
@@ -350,16 +426,15 @@ struct HomeView: View {
                                     }
                                 }
                                 .foregroundColor(.black)
-                                
-                                Spacer()
                             }
                             .padding(16)
-                            .frame(maxWidth: .infinity, alignment: .center)
+                            .frame(maxWidth: .infinity)
                             .background(
                                 RoundedRectangle(cornerRadius: 12)
                                     .fill(Color.white)
                             )
                             .shadow(color: accentPink.opacity(0.2), radius: 14, x: 0, y: 8)
+                        }
                             
                             // Daily calorie goal summary
                             HStack {
@@ -537,13 +612,11 @@ struct HomeView: View {
             .padding(.bottom, -32)
             .ignoresSafeArea(.keyboard, edges: .bottom)
             .ignoresSafeArea(edges: .bottom)
-        }
-        .background(Color.white)
-        
-        // MARK: - Sheet Presentations
-        // We use a single sheet modifier with an enum to manage multiple sheet types
-        // This is cleaner than having multiple separate sheet modifiers
-        .sheet(item: $activeSheet) { item in
+            .background(Color.white)
+            // MARK: - Sheet Presentations
+            // We use a single sheet modifier with an enum to manage multiple sheet types
+            // This is cleaner than having multiple separate sheet modifiers
+            .sheet(item: $activeSheet) { item in
             switch item {
             case .logCalories:
                 LogCaloriesView()

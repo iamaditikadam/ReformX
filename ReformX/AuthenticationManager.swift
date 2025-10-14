@@ -258,7 +258,11 @@ class AuthenticationManager: ObservableObject {
             userData["onboardingCompleted"] = true
             userData["updatedAt"] = Timestamp(date: Date())
             
-            print("🔥 Saving onboarding data with calculated goal calories: \(calculatedGoalCalories)")
+            print("🔥 AuthenticationManager: Saving onboarding data:")
+            print("📊 Goal Calories: \(calculatedGoalCalories)")
+            print("📊 Dietary Requirements: \(stage2Data["dietaryRequirements"] ?? "nil")")
+            print("📊 Goal: \(stage2Data["goal"] ?? "nil")")
+            print("📊 Activity Level: \(stage2Data["activityLevel"] ?? "nil")")
             
             db.collection("users").document(uid).setData(userData, merge: true) { error in
                 DispatchQueue.main.async {
@@ -524,7 +528,20 @@ class AuthenticationManager: ObservableObject {
             weightKg: data["weightKg"] as? Double,
             activityLevel: data["activityLevel"] as? String,
             goal: data["goal"] as? String,
-            dietaryRequirements: data["dietaryRequirements"] as? [String],
+            dietaryRequirements: {
+                let requirements = data["dietaryRequirements"]
+                print("🔍 AuthenticationManager: Raw dietaryRequirements from Firestore: \(requirements ?? "nil")")
+                if let array = requirements as? [String] {
+                    print("🔍 AuthenticationManager: Parsed as array: \(array)")
+                    return array
+                } else if let string = requirements as? String {
+                    print("🔍 AuthenticationManager: Parsed as string, converting to array: \([string])")
+                    return [string]
+                } else {
+                    print("🔍 AuthenticationManager: Could not parse dietaryRequirements")
+                    return nil
+                }
+            }(),
             goalCalories: data["goalCalories"] as? Int,
             onboardingCompleted: data["onboardingCompleted"] as? Bool,
             createdAt: createdAt.dateValue(),

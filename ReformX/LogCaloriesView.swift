@@ -38,7 +38,7 @@ struct LogCaloriesView: View {
         case .loaded(let foods):
             return foods
         case .idle, .searching, .error, .empty:
-            return USDAFoodService.mockFoods
+            return [] // No mock data - only real USDA API data
         }
     }
     
@@ -148,6 +148,29 @@ struct LogCaloriesView: View {
                                 .font(.system(size: 10))
                                 .foregroundColor(.gray)
                                 .padding(.horizontal)
+                        }
+                        
+                        // Welcome message when no search has been performed
+                        if case .idle = foodService.searchState, searchText.isEmpty {
+                            VStack(spacing: 16) {
+                                Image(systemName: "magnifyingglass")
+                                    .font(.system(size: 48))
+                                    .foregroundColor(.gray.opacity(0.6))
+                                
+                                Text("Search Food Items")
+                                    .font(.system(size: 20, weight: .semibold))
+                                    .foregroundColor(.black)
+                                
+                                Text("Start typing in the search bar above to find and log your favorite foods")
+                                    .font(.system(size: 16))
+                                    .foregroundColor(.gray)
+                                    .multilineTextAlignment(.center)
+                                    .padding(.horizontal, 40)
+                            }
+                            .padding(.vertical, 60)
+                            .offset(x: isViewAnimated ? 0 : -20)
+                            .opacity(isViewAnimated ? 1.0 : 0.0)
+                            .animation(.spring(response: 0.6, dampingFraction: 0.7).delay(0.3), value: isViewAnimated)
                         }
                         
                         // Search state indicator
@@ -316,10 +339,7 @@ struct LogCaloriesView: View {
             withAnimation {
                 isViewAnimated = true
             }
-            // Load initial foods (mock data) when view appears
-            if case .idle = foodService.searchState {
-                foodService.searchMockFoods(query: "")
-            }
+            // No initial data loading - users must search for real foods
         }
         .transition(.asymmetric(
             insertion: .move(edge: .bottom).combined(with: .opacity),
@@ -341,14 +361,13 @@ struct LogCaloriesView: View {
     /// Performs search with debouncing
     private func performSearch(_ query: String) {
         if query.count >= 2 {
-            // Try real USDA Food Database API first, fallback to mock data
+            // Search real USDA Food Database API
             foodService.searchFoods(query: query)
             
-            // Fallback to mock data after a delay if API fails
+            // No fallback - only real API data
             DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
                 if case .error = self.foodService.searchState {
-                    print("🔄 USDA API failed, falling back to mock data")
-                    self.foodService.searchMockFoods(query: query)
+                    print("🔄 USDA API failed - no fallback data available")
                 }
             }
         } else if query.isEmpty {
