@@ -2,21 +2,40 @@
 //  MealPlanService.swift
 //  ReformX
 //
-//  Created by Assistant on 9/10/2025.
-//  Service for AWS Lambda meal planning integration
+//  Authors: Sumit Sharma, Aditi Kadam
+//  Description: Service layer for AWS-backed meal planning requests and state.
 //
 
 import Foundation
 import FirebaseAuth
 
-@MainActor
-class MealPlanService: ObservableObject {
+/// Service responsible for generating meal plans via AWS API Gateway
+/// and maintaining UI state for the views that consume it.
+@MainActor class MealPlanService: ObservableObject {
     @Published var mealPlanState: MealPlanState = .idle
     @Published var isLoading = false
+    
+    private let storageManager = LocalStorageManager.shared
+    
+    // Initialize and load existing meal plan immediately
+    init() {
+        // Initialize service and attempt to load any existing plan from storage
+        loadExistingMealPlan()
+    }
     
     // AWS API Gateway URL - Will be updated after Terraform deployment
     private let apiBaseURL = "https://yjxgm36w5f.execute-api.us-east-1.amazonaws.com/prod"
     private let generateMealPlanEndpoint = "/meal-plan/generate"
+    
+    // MARK: - Load Existing Meal Plan
+    
+    func loadExistingMealPlan() {
+        if let savedMealPlan = storageManager.getCurrentMealPlan() {
+            mealPlanState = .loaded(savedMealPlan)
+        } else {
+            // No-op
+        }
+    }
     
     // MARK: - Generate Meal Plan
     
@@ -24,14 +43,7 @@ class MealPlanService: ObservableObject {
         isLoading = true
         mealPlanState = .loading
         
-        // DEBUG: Log the preferences being used
-        print("🍽️ MealPlanService: User preferences:")
-        print("📊 Goal Calories: \(preferences.goalCalories)")
-        print("📊 Diet: \(preferences.diet ?? "none")")
-        print("📊 Macro Split: \(preferences.macroSplit.protein)%P, \(preferences.macroSplit.carbs)%C, \(preferences.macroSplit.fat)%F")
-        print("📊 Allergens: \(preferences.allergens ?? [])")
-        print("📊 Dislikes: \(preferences.dislikes ?? [])")
-        print("📊 Meals Per Day: \(preferences.mealsPerDay)")
+        // Minimized logging for production UX
         
         do {
             // Get Firebase ID token for authorization
@@ -54,21 +66,22 @@ class MealPlanService: ObservableObject {
                 date: ISO8601DateFormatter().string(from: Date())
             )
             
-            // DEBUG: Log the request being sent
-            print("🚀 MealPlanService: Sending request to API:")
-            print("📤 URL: \(apiBaseURL + generateMealPlanEndpoint)")
-            print("📤 Request Body: \(String(data: try JSONEncoder().encode(request), encoding: .utf8) ?? "Failed to encode")")
+            // Minimized logging
             
             // Generate meal plan using AWS API
             let mealPlan = try await performMealPlanRequest(request: request, idToken: idToken)
             
+            // Minimal logging only
+            
             mealPlanState = .loaded(mealPlan)
             isLoading = false
             
-            print("✅ MealPlanService: Successfully generated meal plan with \(mealPlan.meals.count) meals")
+            // Save to local storage
+            Task {
+                storageManager.saveMealPlan(mealPlan)
+            }
             
         } catch {
-            print("❌ MealPlanService: Failed to generate meal plan: \(error)")
             mealPlanState = .error(error.localizedDescription)
             isLoading = false
         }

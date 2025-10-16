@@ -2,351 +2,473 @@
 //  WorkoutView.swift
 //  ReformX
 //
-//  This view displays the daily workout routine with animated exercise items.
-//  It shows a list of exercises with descriptions and allows users to return
-//  to the home screen. The exercises are animated in with staggered timing.
+//  Simple workout view with Push/Pull/Legs selection and exercise generation
 //
 
 import SwiftUI
+import FirebaseAuth
 
-private let accentPinkColor = Color(red: 0.984, green: 0.435, blue: 0.573)
+private let accentPink = Color(red: 0.984, green: 0.435, blue: 0.573) // #FB6F92
 
-// MARK: - Exercise Row Component
-// Displays individual exercise items with animated appearance
-// Each row shows the exercise icon, title, and details with smooth animations
-private struct ExerciseRow: View {
-    let item: ExerciseItem
-    let index: Int
-    @State private var isAnimated = false
+struct WorkoutView: View {
+    @StateObject private var workoutService = WorkoutService()
+    @StateObject private var storageManager = LocalStorageManager.shared
+    @State private var selectedWorkoutType: String = "Push"
+    @State private var generatedWorkout: WorkoutResponse?
+    @State private var exercises: [WorkoutExercise] = []
+    @State private var isLoading = false
+    @State private var errorMessage: String?
     
-    var body: some View {
-        HStack(spacing: 8) {
-            // Exercise icon with circular background and shadow
-            Image(systemName: item.systemImage)
-                .resizable()
-                .scaledToFit()
-                .frame(width: 28, height: 28)
-                .foregroundColor(.black)
-                .padding(12)
-                .background(
-                    RoundedRectangle(cornerRadius: 12)
-                        .fill(Color.white)
-                )
-                .shadow(color: .black.opacity(0.1), radius: 6, x: 0, y: 3)
-                .scaleEffect(isAnimated ? 1.0 : 0.8)
-                .opacity(isAnimated ? 1.0 : 0.0)
-                .animation(.spring(response: 0.6, dampingFraction: 0.7).delay(Double(index) * 0.1), value: isAnimated)
-            
-            // Exercise title and details with staggered text animation
-            VStack(alignment: .leading, spacing: 2) {
-                Text(item.title)
-                    .font(.system(size: 22, weight: .bold))
-                    .foregroundColor(.black)
-                    .offset(x: isAnimated ? 0 : -20)
-                    .opacity(isAnimated ? 1.0 : 0.0)
-                    .animation(.spring(response: 0.6, dampingFraction: 0.7).delay(Double(index) * 0.1 + 0.1), value: isAnimated)
-                
-                Text(item.detail)
-                    .font(.system(size: 14, weight: .regular))
-                    .foregroundColor(.black.opacity(0.6))
-                    .offset(x: isAnimated ? 0 : -20)
-                    .opacity(isAnimated ? 1.0 : 0.0)
-                    .animation(.spring(response: 0.6, dampingFraction: 0.7).delay(Double(index) * 0.1 + 0.2), value: isAnimated)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .padding(10)
-        .frame(maxWidth: .infinity)
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(Color.white)
-        )
-        .shadow(color: accentPinkColor.opacity(0.22), radius: 16, x: 0, y: 8)
-        .scaleEffect(isAnimated ? 1.0 : 0.95)
-        .opacity(isAnimated ? 1.0 : 0.0)
-        .animation(.spring(response: 0.6, dampingFraction: 0.7).delay(Double(index) * 0.1), value: isAnimated)
-        .onAppear {
-            withAnimation {
-                isAnimated = true
-            }
+    private let workoutTypes = ["Push", "Pull", "Legs"]
+    
+    // Initialize with loaded data
+    init() {
+        // Initialize and attempt to load any existing workout from storage
+        // Load existing workout data immediately
+        if let savedWorkout = LocalStorageManager.shared.getCurrentWorkoutPlan() {
+            _selectedWorkoutType = State(initialValue: savedWorkout.workout.workoutType)
+            _generatedWorkout = State(initialValue: savedWorkout.workout)
+            _exercises = State(initialValue: savedWorkout.exercises)
+        } else {
+            // No existing workout
         }
     }
-}
-
-// MARK: - Main Workout View
-// This view displays the daily workout routine with smooth animations
-// Now integrated with Lambda API for dynamic exercise recommendations
-struct WorkoutView: View {
-    @Environment(\.dismiss) var dismiss
-    @State private var isHeaderAnimated = false
-    @State private var exercisePlan: ExercisePlanResponse?
-    @State private var isLoading = true
-    @State private var errorMessage: String?
-    @StateObject private var exerciseService = ExercisePlanService()
-    @StateObject private var authManager = AuthenticationManager.shared
     
-    // Fallback exercises for when API fails
-    private let fallbackExercises: [ExerciseItem] = [
-        ExerciseItem(title: "Push Ups", systemImage: "figure.strengthtraining.traditional", detail: "3 sets × 12 reps"),
-        ExerciseItem(title: "Bench Press", systemImage: "dumbbell", detail: "4 sets × 8–10 reps"),
-        ExerciseItem(title: "Incline Press", systemImage: "arrow.up.right.circle", detail: "3 sets × 10–12 reps"),
-        ExerciseItem(title: "Shoulder Press", systemImage: "figure.strengthtraining.functional", detail: "4 sets × 8–10 reps")
-    ]
+    // Computed property to sort exercises (incomplete first, completed at bottom)
+    private var sortedExercises: [WorkoutExercise] {
+        exercises.sorted { first, second in
+            if first.isCompleted != second.isCompleted {
+                return !first.isCompleted // Incomplete exercises first
+            }
+            return false // Maintain original order for exercises with same completion status
+        }
+    }
     
     var body: some View {
         NavigationView {
             ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    // MARK: - Animated Header Section
-                    // Title and subtitle with smooth entrance animations
+                VStack(alignment: .leading, spacing: 24) {
+                    // Header
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Today's Workout")
+                        Text("Workout Generator")
                             .font(.largeTitle)
                             .fontWeight(.bold)
                             .foregroundColor(.black)
-                            .offset(y: isHeaderAnimated ? 0 : 30)
-                            .opacity(isHeaderAnimated ? 1.0 : 0.0)
-                            .animation(.spring(response: 0.8, dampingFraction: 0.8), value: isHeaderAnimated)
                         
-                        Text(exercisePlan?.workout.workoutType ?? "Chest and Shoulders Focus")
-                            .font(.title2)
-                            .foregroundColor(.black.opacity(0.7))
-                            .offset(y: isHeaderAnimated ? 0 : 30)
-                            .opacity(isHeaderAnimated ? 1.0 : 0.0)
-                            .animation(.spring(response: 0.8, dampingFraction: 0.8).delay(0.2), value: isHeaderAnimated)
-                        
-                        // Workout details from API
-                        if let plan = exercisePlan {
-                            HStack(spacing: 16) {
-                                Text("\(plan.workout.duration) min")
-                                    .font(.subheadline)
-                                    .foregroundColor(.black.opacity(0.6))
-                                
-                                Text("\(plan.estimatedCaloriesBurned) cal")
-                                    .font(.subheadline)
-                                    .foregroundColor(.black.opacity(0.6))
-                                
-                                Text(plan.difficultyLevel)
-                                    .font(.subheadline)
-                                    .foregroundColor(.black.opacity(0.6))
-                            }
-                            .offset(y: isHeaderAnimated ? 0 : 30)
-                            .opacity(isHeaderAnimated ? 1.0 : 0.0)
-                            .animation(.spring(response: 0.8, dampingFraction: 0.8).delay(0.3), value: isHeaderAnimated)
-                        }
+                        Text("Generate your personalized workout routine")
+                            .font(.subheadline)
+                            .foregroundColor(.gray)
                     }
-                    .padding(.horizontal)
+                    .padding(.horizontal, 20)
                     .padding(.top, 20)
                     
-                    // MARK: - Loading State
-                    if isLoading {
-                        VStack(spacing: 16) {
-                            ProgressView()
-                                .scaleEffect(1.2)
-                            Text("Loading your personalized workout...")
-                                .font(.subheadline)
-                                .foregroundColor(.gray)
+                    // Workout Configuration Card
+                    VStack(alignment: .leading, spacing: 20) {
+                        Text("Choose Your Workout")
+                            .font(.title2)
+                            .fontWeight(.bold)
+                            .foregroundColor(.black)
+                        
+                        // Workout Type Selection
+                        VStack(alignment: .leading, spacing: 12) {
+                            Text("Workout Type")
+                                .font(.headline)
+                                .foregroundColor(.black)
+                            
+                            HStack(spacing: 12) {
+                                ForEach(workoutTypes, id: \.self) { type in
+                                    WorkoutTypeButton(
+                                        title: type,
+                                        isSelected: selectedWorkoutType == type,
+                                        action: { selectedWorkoutType = type }
+                                    )
+                                }
+                            }
                         }
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 40)
+                        
+                        
+                        // Generate Button
+                        Button(action: generateWorkout) {
+                            HStack {
+                                if isLoading {
+                                    ProgressView()
+                                        .scaleEffect(0.8)
+                                        .foregroundColor(.white)
+                                } else {
+                                    Image(systemName: "sparkles")
+                                        .font(.system(size: 18, weight: .bold))
+                                }
+                                
+                                Text(isLoading ? "Generating..." : "Generate Workout")
+                                    .font(.headline)
+                                    .fontWeight(.bold)
+                            }
+                            .foregroundColor(.white)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 16)
+                            .background(accentPink)
+                            .cornerRadius(12)
+                        }
+                        .disabled(isLoading)
+                        .padding(.top, 10)
                     }
-                    // MARK: - Error State
-                    else if let errorMessage = errorMessage {
-                        VStack(spacing: 16) {
+                    .padding(20)
+                    .background(Color.white)
+                    .cornerRadius(16)
+                    .shadow(color: accentPink.opacity(0.1), radius: 8, x: 0, y: 4)
+                    .padding(.horizontal, 20)
+                    
+                    // Generated Workout Results
+                    if let workout = generatedWorkout, !exercises.isEmpty {
+                        VStack(alignment: .leading, spacing: 16) {
+                            Text("Your \(workout.workoutType) Workout")
+                                .font(.title2)
+                                .fontWeight(.bold)
+                                .foregroundColor(.black)
+
+                            // Progress
+                            let completed = exercises.filter { $0.isCompleted }.count
+                            let total = exercises.count
+                            VStack(alignment: .leading, spacing: 8) {
+                                HStack {
+                                    Text("\(completed) of \(total) completed")
+                                .font(.subheadline)
+                                        .foregroundColor(.gray)
+                                    Spacer()
+                                    Button("Reset Progress") {
+                                        withAnimation(.easeInOut) {
+                                            resetWorkoutProgress()
+                                        }
+                                    }
+                                    .font(.caption)
+                                    .foregroundColor(accentPink)
+                                }
+                                ProgressView(value: total == 0 ? 0 : Double(completed) / Double(total))
+                                    .tint(accentPink)
+                            }
+
+                            // Exercises List
+                            VStack(spacing: 12) {
+                                ForEach(Array(sortedExercises.enumerated()), id: \.element.id) { index, exercise in
+                                    SwipeableExerciseRow(
+                                        exercise: exercise,
+                                        index: index + 1,
+                                        onComplete: { completedExercise in
+                                            // Exercise completion callback
+                                            withAnimation(.spring(response: 0.6, dampingFraction: 0.8)) {
+                                                markExerciseCompleted(completedExercise)
+                                            }
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                        .padding(20)
+                        .background(Color.white)
+                        .cornerRadius(16)
+                        .shadow(color: accentPink.opacity(0.1), radius: 8, x: 0, y: 4)
+                        .padding(.horizontal, 20)
+                    }
+                    
+                    // Error Message
+                    if let errorMessage = errorMessage {
+                    VStack(spacing: 12) {
                             Image(systemName: "exclamationmark.triangle")
                                 .font(.system(size: 40))
                                 .foregroundColor(.orange)
-                            Text("Failed to load workout")
+                            
+                            Text("Failed to generate workout")
                                 .font(.headline)
                                 .foregroundColor(.black)
+                            
                             Text(errorMessage)
                                 .font(.subheadline)
                                 .foregroundColor(.gray)
                                 .multilineTextAlignment(.center)
+                            
+                            Button("Try Again") {
+                                generateWorkout()
+                            }
+                            .font(.headline)
+                            .foregroundColor(.white)
+                            .padding(.horizontal, 24)
+                            .padding(.vertical, 12)
+                            .background(accentPink)
+                            .cornerRadius(8)
                         }
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 40)
+                        .padding(20)
+                        .background(Color.white)
+                        .cornerRadius(16)
+                        .shadow(color: accentPink.opacity(0.1), radius: 8, x: 0, y: 4)
+                        .padding(.horizontal, 20)
                     }
-                    // MARK: - Exercise List with Staggered Animations
-                    else {
-                        VStack(spacing: 12) {
-                            if let plan = exercisePlan {
-                                ForEach(Array(plan.workout.exercises.enumerated()), id: \.element.id) { index, exercise in
-                                    APIExerciseRow(exercise: exercise, index: index)
-                                        .padding(.horizontal)
-                                }
-                            } else {
-                                // Fallback to hardcoded exercises
-                                ForEach(Array(fallbackExercises.enumerated()), id: \.offset) { index, item in
-                                    ExerciseRow(item: item, index: index)
-                                        .padding(.horizontal)
-                                }
+                    
+                    Spacer(minLength: 100) // Space for bottom navigation
+                }
+            }
+            .background(Color.gray.opacity(0.05))
+            .navigationTitle("Workouts")
+            .navigationBarTitleDisplayMode(.inline)
+            .onAppear {
+                // If local is empty, try to pull latest from cloud
+                if (generatedWorkout == nil || exercises.isEmpty), let uid = Auth.auth().currentUser?.uid {
+                    Task {
+                        if let (cloudWorkout, cloudExercises) = try? await WorkoutCloudSync().loadLatestWorkout(uid: uid) {
+                            await MainActor.run {
+                                self.generatedWorkout = cloudWorkout
+                                self.exercises = cloudExercises
+                                self.selectedWorkoutType = cloudWorkout.workoutType
+                                // Mirror to local storage too
+                                self.storageManager.saveWorkoutPlan(cloudWorkout, exercises: cloudExercises)
                             }
                         }
                     }
                 }
             }
-            .navigationTitle("Workout")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
-                    Button("Back to Home") {
-                        withAnimation(.spring(response: 0.6, dampingFraction: 0.8)) {
-                            dismiss()
-                        }
+            .onDisappear {
+                // Persist progress when leaving the sheet
+                if let workout = generatedWorkout, !exercises.isEmpty {
+                    storageManager.saveWorkoutPlan(workout, exercises: exercises)
+                    if let uid = Auth.auth().currentUser?.uid {
+                        Task { try? await WorkoutCloudSync().saveWorkout(uid: uid, workout: workout, exercises: exercises) }
                     }
-                    .foregroundColor(.black)
-                    .scaleEffect(isHeaderAnimated ? 1.0 : 0.8)
-                    .opacity(isHeaderAnimated ? 1.0 : 0.0)
-                    .animation(.spring(response: 0.8, dampingFraction: 0.8).delay(0.4), value: isHeaderAnimated)
                 }
-            }
-            .onAppear {
-                // MARK: - Animation Trigger
-                // Start the header animation sequence when the view appears
-                withAnimation {
-                    isHeaderAnimated = true
-                }
-                // Load exercise plan from API
-                loadExercisePlan()
             }
         }
-        .transition(.asymmetric(
-            insertion: .move(edge: .trailing).combined(with: .opacity),
-            removal: .move(edge: .leading).combined(with: .opacity)
-        ))
     }
     
-    // MARK: - API Exercise Row Component
-    private struct APIExerciseRow: View {
-        let exercise: Exercise
-        let index: Int
-        @State private var isAnimated = false
+    private func generateWorkout() {
+        isLoading = true
+        errorMessage = nil
+        generatedWorkout = nil
         
-        var body: some View {
-            HStack(spacing: 8) {
-                // Exercise icon with circular background and shadow
-                Image(systemName: "figure.strengthtraining.traditional")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 28, height: 28)
-                    .foregroundColor(.black)
-                    .padding(12)
-                    .background(
-                        RoundedRectangle(cornerRadius: 12)
-                            .fill(Color.white)
-                    )
-                    .shadow(color: .black.opacity(0.1), radius: 6, x: 0, y: 3)
-                    .scaleEffect(isAnimated ? 1.0 : 0.8)
-                    .opacity(isAnimated ? 1.0 : 0.0)
-                    .animation(.spring(response: 0.6, dampingFraction: 0.7).delay(Double(index) * 0.1), value: isAnimated)
-                
-                // Exercise title and details with staggered text animation
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(exercise.name)
-                        .font(.system(size: 22, weight: .bold))
-                        .foregroundColor(.black)
-                        .offset(x: isAnimated ? 0 : -20)
-                        .opacity(isAnimated ? 1.0 : 0.0)
-                        .animation(.spring(response: 0.6, dampingFraction: 0.7).delay(Double(index) * 0.1 + 0.1), value: isAnimated)
-                    
-                    Text(exercise.displayText)
-                        .font(.system(size: 14, weight: .regular))
-                        .foregroundColor(.black.opacity(0.6))
-                        .offset(x: isAnimated ? 0 : -20)
-                        .opacity(isAnimated ? 1.0 : 0.0)
-                        .animation(.spring(response: 0.6, dampingFraction: 0.7).delay(Double(index) * 0.1 + 0.2), value: isAnimated)
-                }
-                
-                Spacer()
-            }
-            .padding(16)
-            .background(
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(Color.white)
-            )
-            .shadow(color: accentPinkColor.opacity(0.22), radius: 16, x: 0, y: 8)
-            .scaleEffect(isAnimated ? 1.0 : 0.95)
-            .opacity(isAnimated ? 1.0 : 0.0)
-            .animation(.spring(response: 0.6, dampingFraction: 0.7).delay(Double(index) * 0.1), value: isAnimated)
-            .onAppear {
-                withAnimation {
-                    isAnimated = true
-                }
-            }
-        }
-    }
-    
-    // MARK: - Private Methods
-    private func loadExercisePlan() {
         Task {
             do {
-                // Get the current user's data for personalized workout
-                guard let user = authManager.currentUser else {
-                    print("🏋️ WorkoutView: No authenticated user found")
-                    await MainActor.run {
-                        self.errorMessage = "Please log in to get personalized workouts"
-                        self.isLoading = false
-                    }
-                    return
-                }
+                let request = WorkoutRequest(
+                    workoutType: selectedWorkoutType
+                )
                 
-                print("🏋️ WorkoutView: Loading exercise plan for user: \(user.id)")
-                
-                // Create user profile from actual user data
-                let userProfile = createUserExerciseProfile(from: user)
-                print("🏋️ WorkoutView: Created user profile: \(userProfile)")
-                
-                // Call the Lambda API
-                let plan = try await exerciseService.generateExercisePlan(userProfile: userProfile)
-                print("🏋️ WorkoutView: Received plan with \(plan.workout.exercises.count) exercises")
-                
-                // TEMPORARY: If API fails, use mock data for testing
-                // let plan = exerciseService.generateMockExercisePlan()
+                let workout = try await workoutService.generateWorkout(request: request)
                 
                 await MainActor.run {
-                    self.exercisePlan = plan
+                    self.generatedWorkout = workout
+                    self.exercises = workout.exercises
                     self.isLoading = false
                     self.errorMessage = nil
+                    
+                    // Save to local storage
+                    self.storageManager.saveWorkoutPlan(workout, exercises: workout.exercises)
+                }
+                if let uid = Auth.auth().currentUser?.uid {
+                    Task { try? await WorkoutCloudSync().saveWorkout(uid: uid, workout: workout, exercises: workout.exercises) }
                 }
                 
             } catch {
-                print("🏋️ WorkoutView: Error loading exercise plan: \(error)")
                 await MainActor.run {
-                    self.errorMessage = "Failed to load workout: \(error.localizedDescription)"
+                    self.errorMessage = error.localizedDescription
                     self.isLoading = false
                 }
             }
         }
     }
     
-    private func createUserExerciseProfile(from user: User) -> UserExerciseProfile {
-        // Extract user data from Firebase User object
-        // For now, we'll create a default profile - you can enhance this based on your user data structure
-        return UserExerciseProfile(
-            goal: user.goal ?? "improve_fitness",
-            activityLevel: user.activityLevel ?? "moderate",
-            weight: user.weightKg ?? 70.0,
-            age: calculateAge(from: user.dob),
-            completionHistory: []
-        )
+    // Function to mark an exercise as completed
+    private func markExerciseCompleted(_ exercise: WorkoutExercise) {
+        if let index = exercises.firstIndex(where: { $0.id == exercise.id }) {
+            exercises[index].isCompleted = true
+            
+            // Save updated state to storage
+            if let workout = generatedWorkout {
+                storageManager.saveWorkoutPlan(workout, exercises: exercises)
+                if let uid = Auth.auth().currentUser?.uid {
+                    Task { try? await WorkoutCloudSync().saveWorkout(uid: uid, workout: workout, exercises: exercises) }
+                }
+            }
+        }
     }
     
-    private func calculateAge(from dobString: String) -> Int {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd"
-        guard let dob = formatter.date(from: dobString) else { return 25 } // Default age
-        
-        let calendar = Calendar.current
-        let age = calendar.dateComponents([.year], from: dob, to: Date()).year ?? 25
-        return age
+    // Function to reset all progress
+    private func resetWorkoutProgress() {
+        for idx in exercises.indices { exercises[idx].isCompleted = false }
+        if let workout = generatedWorkout {
+            storageManager.saveWorkoutPlan(workout, exercises: exercises)
+            if let uid = Auth.auth().currentUser?.uid {
+                Task { try? await WorkoutCloudSync().saveWorkout(uid: uid, workout: workout, exercises: exercises) }
+            }
+        }
+    }
+
+    // Function to load existing workout from storage
+    private func loadExistingWorkout() {
+        // Attempt to load existing workout from storage
+        if let savedWorkout = storageManager.getCurrentWorkoutPlan() {
+            generatedWorkout = savedWorkout.workout
+            exercises = savedWorkout.exercises
+            selectedWorkoutType = savedWorkout.workout.workoutType
+            // Loaded existing workout
+        } else {
+            // No saved workout found
+        }
     }
 }
 
-// MARK: - Preview
-// Shows the view in Xcode's canvas for design review
+// MARK: - Supporting Views
+
+private struct WorkoutTypeButton: View {
+    let title: String
+    let isSelected: Bool
+    let action: () -> Void
+    
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundColor(isSelected ? .white : .black)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+                .background(
+                    RoundedRectangle(cornerRadius: 8)
+                        .fill(isSelected ? accentPink : Color.gray.opacity(0.1))
+                )
+        }
+    }
+}
+
+private struct DifficultyButton: View {
+    let title: String
+    let isSelected: Bool
+    let action: () -> Void
+    
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 14, weight: .medium))
+                .foregroundColor(isSelected ? .white : .black)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .background(
+                    RoundedRectangle(cornerRadius: 6)
+                        .fill(isSelected ? accentPink : Color.gray.opacity(0.1))
+                )
+        }
+    }
+}
+
+
+private struct ExerciseRow: View {
+    let exercise: WorkoutExercise
+    let index: Int
+    
+    var body: some View {
+        HStack(spacing: 12) {
+            // Exercise number
+            Text("\(index)")
+                .font(.system(size: 16, weight: .bold))
+                .foregroundColor(.white)
+                .frame(width: 28, height: 28)
+                .background(accentPink)
+                .clipShape(Circle())
+            
+            VStack(alignment: .leading, spacing: 4) {
+                Text(exercise.name)
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundColor(.black)
+                
+                Text(exercise.displayText)
+                    .font(.system(size: 14, weight: .regular))
+                    .foregroundColor(.gray)
+            }
+            
+            Spacer()
+        }
+        .padding(16)
+        .background(Color.white)
+        .cornerRadius(12)
+        .shadow(color: Color.black.opacity(0.05), radius: 2, x: 0, y: 1)
+    }
+}
+
+private struct SwipeableExerciseRow: View {
+    let exercise: WorkoutExercise
+    let index: Int
+    let onComplete: (WorkoutExercise) -> Void
+    
+    @State private var dragOffset: CGFloat = 0
+    @State private var isCompleted: Bool = false
+    
+    private let threshold: CGFloat = 100 // Minimum drag distance to trigger completion
+    
+    var body: some View {
+        HStack(spacing: 12) {
+            // Exercise number
+            Text("\(index)")
+                .font(.system(size: 16, weight: .bold))
+                .foregroundColor(.white)
+                .frame(width: 28, height: 28)
+                .background(isCompleted ? Color.gray : accentPink)
+                .clipShape(Circle())
+            
+            VStack(alignment: .leading, spacing: 4) {
+                Text(exercise.name)
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundColor(isCompleted ? .gray : .black)
+                    .strikethrough(isCompleted, color: .gray)
+                
+                Text(exercise.displayText)
+                    .font(.system(size: 14, weight: .regular))
+                    .foregroundColor(.gray)
+            }
+            
+            Spacer()
+            
+            // Completion indicator
+            if isCompleted {
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.system(size: 24))
+                    .foregroundColor(.green)
+                    .transition(.scale.combined(with: .opacity))
+            }
+        }
+        .padding(16)
+        .background(Color.white)
+        .cornerRadius(12)
+        .shadow(color: Color.black.opacity(0.05), radius: 2, x: 0, y: 1)
+        .offset(x: dragOffset)
+        .scaleEffect(isCompleted ? 0.95 : 1.0)
+        .opacity(isCompleted ? 0.7 : 1.0)
+        .gesture(
+            DragGesture()
+                .onChanged { gesture in
+                    // Only allow rightward swipes and prevent if already completed
+                    if !isCompleted && gesture.translation.width > 0 {
+                        dragOffset = min(gesture.translation.width, threshold + 50)
+                    }
+                }
+                .onEnded { gesture in
+                    // gesture ended
+                    if !isCompleted && gesture.translation.width > threshold {
+                        // trigger completion
+                        // Complete the exercise
+                        withAnimation(.spring(response: 0.6, dampingFraction: 0.8)) {
+                            isCompleted = true
+                            dragOffset = 0
+                        }
+                        onComplete(exercise)
+                    } else {
+                        // reset position
+                        // Reset position
+                        withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
+                            dragOffset = 0
+                        }
+                    }
+                }
+        )
+        .onAppear {
+            isCompleted = exercise.isCompleted
+        }
+    }
+}
+
 #Preview {
     WorkoutView()
 }
-
-

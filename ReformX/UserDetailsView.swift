@@ -5,7 +5,7 @@
 //  This is the initial setup view that collects user information before they
 //  can access the main app. It's designed as a one-time setup flow with
 //  smooth animations and form validation. Users provide their age, height,
-//  weight, gender, workout frequency, and fitness goals.
+//  weight, gender, and fitness goals.
 //
 
 import SwiftUI
@@ -90,7 +90,6 @@ struct UserDetailsView: View {
     @State private var heightUnit = "cms"      // Toggle between cm and ft/in
     @State private var weightUnit = "lbs"      // Toggle between lbs and kg
     @State private var selectedGender = ""
-    @State private var selectedWorkoutFrequency = ""
     @State private var selectedGoal = ""
     @State private var isFormAnimated = false  // Controls staggered animations
     
@@ -110,10 +109,6 @@ struct UserDetailsView: View {
     // MARK: - Data Options
     // These arrays provide the selection options for dropdown fields
     private let genders = ["Male", "Female", "Other", "Prefer not to say"]
-    private let workoutFrequencies = [
-        "Never", "1-2 times per week", "3-4 times per week", 
-        "5-6 times per week", "Every day"
-    ]
     private let goals = [
         "Lose weight", "Build muscle", "Improve fitness", 
         "Maintain current weight", "Gain weight"
@@ -368,10 +363,6 @@ struct UserDetailsView: View {
                                     .opacity(isFormAnimated ? 1.0 : 0.0)
                                     .animation(.spring(response: 0.6, dampingFraction: 0.7).delay(1.2), value: isFormAnimated)
                                 
-                                DropdownCard(title: "How often do you workout?", value: $selectedWorkoutFrequency, options: workoutFrequencies)
-                                    .offset(x: isFormAnimated ? 0 : -20)
-                                    .opacity(isFormAnimated ? 1.0 : 0.0)
-                                    .animation(.spring(response: 0.6, dampingFraction: 0.7).delay(1.3), value: isFormAnimated)
                                 
                                 DropdownCard(title: "What is your goal?", value: $selectedGoal, options: goals)
                                     .offset(x: isFormAnimated ? 0 : -20)

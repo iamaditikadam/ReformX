@@ -1,0 +1,233 @@
+//
+//  LocalStorageManager.swift
+//  ReformX
+//
+//  Authors: Sumit Sharma, Aditi Kadam
+//  Description: Local persistence (UserDefaults) for meal and workout plans.
+//
+
+import Foundation
+import SwiftUI
+
+// MARK: - Local Storage Manager
+
+/// Manages local persistence for meal and workout plans using UserDefaults.
+class LocalStorageManager: ObservableObject {
+    static let shared = LocalStorageManager()
+    
+    private let userDefaults = UserDefaults.standard
+    
+    // MARK: - Storage Keys
+    private enum StorageKeys {
+        static let mealPlans = "saved_meal_plans"
+        static let workoutPlans = "saved_workout_plans"
+        static let currentMealPlan = "current_meal_plan"
+        static let currentWorkoutPlan = "current_workout_plan"
+    }
+    
+    private init() {}
+    
+    // MARK: - Meal Plan Storage
+    
+    func saveMealPlan(_ mealPlan: MealPlanResponse) {
+        print("💾 LocalStorageManager: Attempting to save meal plan...")
+        print("💾 Meal plan ID: \(mealPlan.planId ?? "unknown")")
+        print("💾 Number of meals: \(mealPlan.meals.count)")
+        
+        do {
+            let data = try JSONEncoder().encode(mealPlan)
+            userDefaults.set(data, forKey: StorageKeys.currentMealPlan)
+            print("💾 Successfully saved current meal plan to UserDefaults")
+            
+            // Also add to saved meal plans list
+            var savedPlans = getSavedMealPlans()
+            savedPlans.append(mealPlan)
+            saveMealPlans(savedPlans)
+            print("💾 Successfully added to saved meal plans list")
+            
+            print("✅ LocalStorageManager: Meal plan saved successfully!")
+        } catch {
+            print("❌ Failed to save meal plan: \(error)")
+            print("❌ Error details: \(error.localizedDescription)")
+        }
+    }
+    
+    func getCurrentMealPlan() -> MealPlanResponse? {
+        print("💾 LocalStorageManager: Attempting to load current meal plan...")
+        
+        guard let data = userDefaults.data(forKey: StorageKeys.currentMealPlan) else {
+            print("💾 No current meal plan found in storage")
+            return nil
+        }
+        
+        do {
+            let mealPlan = try JSONDecoder().decode(MealPlanResponse.self, from: data)
+            print("💾 Successfully loaded current meal plan with ID: \(mealPlan.planId ?? "unknown")")
+            print("💾 Meal plan has \(mealPlan.meals.count) meals")
+            return mealPlan
+        } catch {
+            print("❌ Failed to load current meal plan: \(error)")
+            print("❌ Error details: \(error.localizedDescription)")
+            return nil
+        }
+    }
+    
+    func getSavedMealPlans() -> [MealPlanResponse] {
+        guard let data = userDefaults.data(forKey: StorageKeys.mealPlans) else {
+            return []
+        }
+        
+        do {
+            let plans = try JSONDecoder().decode([MealPlanResponse].self, from: data)
+            print("💾 Loaded \(plans.count) saved meal plans")
+            return plans
+        } catch {
+            print("❌ Failed to load saved meal plans: \(error)")
+            return []
+        }
+    }
+    
+    private func saveMealPlans(_ plans: [MealPlanResponse]) {
+        do {
+            let data = try JSONEncoder().encode(plans)
+            userDefaults.set(data, forKey: StorageKeys.mealPlans)
+        } catch {
+            print("❌ Failed to save meal plans list: \(error)")
+        }
+    }
+    
+    func clearCurrentMealPlan() {
+        userDefaults.removeObject(forKey: StorageKeys.currentMealPlan)
+        print("💾 Cleared current meal plan")
+    }
+    
+    // MARK: - Workout Plan Storage
+    
+    func saveWorkoutPlan(_ workout: WorkoutResponse, exercises: [WorkoutExercise]) {
+        print("💾 LocalStorageManager: Attempting to save workout plan...")
+        print("💾 Workout ID: \(workout.workoutId)")
+        print("💾 Workout type: \(workout.workoutType)")
+        print("💾 Number of exercises: \(exercises.count)")
+        
+        do {
+            // Create a wrapper that includes the exercises with completion state
+            let workoutWithState = WorkoutWithState(
+                workout: workout,
+                exercises: exercises
+            )
+            
+            let data = try JSONEncoder().encode(workoutWithState)
+            userDefaults.set(data, forKey: StorageKeys.currentWorkoutPlan)
+            print("💾 Successfully saved current workout plan to UserDefaults")
+            
+            // Also add to saved workout plans list
+            var savedPlans = getSavedWorkoutPlans()
+            savedPlans.append(workoutWithState)
+            saveWorkoutPlans(savedPlans)
+            print("💾 Successfully added to saved workout plans list")
+            
+            print("✅ LocalStorageManager: Workout plan saved successfully!")
+        } catch {
+            print("❌ Failed to save workout plan: \(error)")
+            print("❌ Error details: \(error.localizedDescription)")
+        }
+    }
+    
+    func getCurrentWorkoutPlan() -> WorkoutWithState? {
+        print("💾 LocalStorageManager: Attempting to load current workout plan...")
+        
+        guard let data = userDefaults.data(forKey: StorageKeys.currentWorkoutPlan) else {
+            print("💾 No current workout plan found in storage")
+            return nil
+        }
+        
+        do {
+            let workoutWithState = try JSONDecoder().decode(WorkoutWithState.self, from: data)
+            print("💾 Successfully loaded current workout plan with ID: \(workoutWithState.workout.workoutId)")
+            print("💾 Workout type: \(workoutWithState.workout.workoutType)")
+            print("💾 Number of exercises: \(workoutWithState.exercises.count)")
+            return workoutWithState
+        } catch {
+            print("❌ Failed to load current workout plan: \(error)")
+            print("❌ Error details: \(error.localizedDescription)")
+            return nil
+        }
+    }
+    
+    func getSavedWorkoutPlans() -> [WorkoutWithState] {
+        guard let data = userDefaults.data(forKey: StorageKeys.workoutPlans) else {
+            return []
+        }
+        
+        do {
+            let plans = try JSONDecoder().decode([WorkoutWithState].self, from: data)
+            print("💾 Loaded \(plans.count) saved workout plans")
+            return plans
+        } catch {
+            print("❌ Failed to load saved workout plans: \(error)")
+            return []
+        }
+    }
+    
+    private func saveWorkoutPlans(_ plans: [WorkoutWithState]) {
+        do {
+            let data = try JSONEncoder().encode(plans)
+            userDefaults.set(data, forKey: StorageKeys.workoutPlans)
+        } catch {
+            print("❌ Failed to save workout plans list: \(error)")
+        }
+    }
+    
+    func clearCurrentWorkoutPlan() {
+        userDefaults.removeObject(forKey: StorageKeys.currentWorkoutPlan)
+        print("💾 Cleared current workout plan")
+    }
+    
+    // MARK: - General Storage Management
+    
+    func clearAllData() {
+        userDefaults.removeObject(forKey: StorageKeys.mealPlans)
+        userDefaults.removeObject(forKey: StorageKeys.workoutPlans)
+        userDefaults.removeObject(forKey: StorageKeys.currentMealPlan)
+        userDefaults.removeObject(forKey: StorageKeys.currentWorkoutPlan)
+        print("💾 Cleared all stored data")
+    }
+}
+
+// MARK: - Workout With State
+
+struct WorkoutWithState: Codable, Identifiable {
+    let id: UUID
+    let workout: WorkoutResponse
+    let exercises: [WorkoutExercise]
+    let savedAt: String
+    
+    init(workout: WorkoutResponse, exercises: [WorkoutExercise]) {
+        self.id = UUID()
+        self.workout = workout
+        self.exercises = exercises
+        self.savedAt = ISO8601DateFormatter().string(from: Date())
+    }
+    
+    enum CodingKeys: String, CodingKey {
+        case id, workout, exercises, savedAt
+    }
+}
+
+// MARK: - Storage Extensions
+
+extension MealPlanResponse {
+    var isRecent: Bool {
+        let formatter = ISO8601DateFormatter()
+        guard let date = formatter.date(from: generatedAt) else { return false }
+        return Calendar.current.isDateInToday(date) || Calendar.current.isDate(date, equalTo: Date(), toGranularity: .day)
+    }
+}
+
+extension WorkoutWithState {
+    var isRecent: Bool {
+        let formatter = ISO8601DateFormatter()
+        guard let date = formatter.date(from: savedAt) else { return false }
+        return Calendar.current.isDateInToday(date) || Calendar.current.isDate(date, equalTo: Date(), toGranularity: .day)
+    }
+}

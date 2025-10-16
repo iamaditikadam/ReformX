@@ -46,12 +46,12 @@ struct LandingView: View {
                         )
                         .tag(1)
                         
-                        // Screen 2: Workout Plans
+                        // Screen 2: Meal Planning
                         OnboardingScreen(
-                            icon: "figure.strengthtraining.traditional",
-                            title: "Personalized Workouts",
-                            subtitle: "Get custom exercise routines tailored to your fitness goals and experience level.",
-                            image: "workout_illustration",
+                            icon: "fork.knife",
+                            title: "Smart Meal Planning",
+                            subtitle: "Discover healthy meal options and plan your nutrition with our comprehensive food database.",
+                            image: "meal_illustration",
                             accentColor: accentPink
                         )
                         .tag(2)

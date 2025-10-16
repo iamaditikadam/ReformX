@@ -42,11 +42,29 @@ struct DailyTotals: Codable {
 }
 
 struct MealPlanMeal: Codable, Identifiable {
-    let id = UUID()
+    let id: UUID
     let mealType: MealType
     let mealName: String
     let items: [MealItem]
     let totals: MealTotals
+    
+    init(mealType: MealType, mealName: String, items: [MealItem], totals: MealTotals) {
+        self.id = UUID()
+        self.mealType = mealType
+        self.mealName = mealName
+        self.items = items
+        self.totals = totals
+    }
+    
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        // Generate a new UUID for each meal (API doesn't provide this)
+        self.id = UUID()
+        self.mealType = try container.decode(MealType.self, forKey: .mealType)
+        self.mealName = try container.decode(String.self, forKey: .mealName)
+        self.items = try container.decode([MealItem].self, forKey: .items)
+        self.totals = try container.decode(MealTotals.self, forKey: .totals)
+    }
     
     enum CodingKeys: String, CodingKey {
         case mealType, mealName, items, totals
@@ -83,7 +101,7 @@ struct MealPlanMeal: Codable, Identifiable {
 }
 
 struct MealItem: Codable, Identifiable {
-    let id = UUID()
+    let id: UUID
     let name: String
     let amount: Double // in grams
     let calories: Int
@@ -91,6 +109,30 @@ struct MealItem: Codable, Identifiable {
     let protein: Double
     let fat: Double
     let usdaFoodId: Int?
+    
+    init(name: String, amount: Double, calories: Int, carbs: Double, protein: Double, fat: Double, usdaFoodId: Int?) {
+        self.id = UUID()
+        self.name = name
+        self.amount = amount
+        self.calories = calories
+        self.carbs = carbs
+        self.protein = protein
+        self.fat = fat
+        self.usdaFoodId = usdaFoodId
+    }
+    
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        // Generate a new UUID for each item (API doesn't provide this)
+        self.id = UUID()
+        self.name = try container.decode(String.self, forKey: .name)
+        self.amount = try container.decode(Double.self, forKey: .amount)
+        self.calories = try container.decode(Int.self, forKey: .calories)
+        self.carbs = try container.decode(Double.self, forKey: .carbs)
+        self.protein = try container.decode(Double.self, forKey: .protein)
+        self.fat = try container.decode(Double.self, forKey: .fat)
+        self.usdaFoodId = try container.decodeIfPresent(Int.self, forKey: .usdaFoodId)
+    }
     
     enum CodingKeys: String, CodingKey {
         case name, amount, calories, carbs, protein, fat, usdaFoodId

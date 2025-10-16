@@ -3,7 +3,7 @@
 //  ReformX
 //
 //  This is the main dashboard view that users see after completing setup.
-//  It features a nutrition progress ring, daily exercise list, and custom
+//  It features a nutrition progress ring, daily tracking, and custom
 //  bottom navigation with animated tab selection.
 //
 
@@ -125,97 +125,29 @@ struct NutritionRing: View {
     }
 }
 
-// MARK: - Exercise Item Data Structure
-// Each exercise has a title, system icon, and detail text for sets/reps
-struct ExerciseItem: Identifiable {
-    let id = UUID()
-    let title: String
-    let systemImage: String  // SF Symbol name for the exercise icon
-    let detail: String       // Format: "3 sets × 12 reps"
-}
 
-// MARK: - Individual Exercise Row Component
-// Displays a single exercise with icon, title, and details
-// Each row is styled with a white background and subtle shadow
-private struct ExerciseRow: View {
-    let item: ExerciseItem
-    
-    var body: some View {
-        HStack(spacing: 8) {
-            // Exercise icon with circular background
-            Image(systemName: item.systemImage)
-                .resizable()
-                .scaledToFit()
-                .frame(width: 28, height: 28)
-                .foregroundColor(.black)
-                .padding(12)
-                .background(
-                    RoundedRectangle(cornerRadius: 12)
-                        .fill(Color.white)
-                )
-                .shadow(color: .black.opacity(0.1), radius: 6, x: 0, y: 3)
-            
-            // Exercise title and details
-            VStack(alignment: .leading, spacing: 2) {
-                Text(item.title)
-                    .font(.system(size: 22, weight: .bold))
-                    .foregroundColor(.black)
-                Text(item.detail)
-                    .font(.system(size: 14, weight: .regular))
-                    .foregroundColor(.black.opacity(0.6))
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .padding(10)
-        .frame(maxWidth: .infinity)
-    }
-}
 
-// MARK: - Exercise List Card Container
-// This wraps all exercises in a single clickable card that navigates to the workout page
-// The card has a white background, rounded corners, and shadow for depth
-private struct ExerciseListCard: View {
-    let exercises: [ExerciseItem]
-    let accentPinkColor: Color
+
+// MARK: - Sheet Type Enum
+enum SheetType: Identifiable, CaseIterable {
+    case logCalories
+    case meals
+    case workout
+    case profile
     
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            // Card header with workout title and focus area
-            Text("Workout of the Day")
-                .font(.system(size: 24, weight: .bold))
-                .foregroundColor(.black)
-                .padding(.horizontal, 20)
-            Text("Chest and Shoulders")
-                .font(.system(size: 18, weight: .bold))
-                .foregroundColor(.black)
-                .padding(.horizontal, 20)
-            
-            // Exercise list with dividers between items
-            VStack(spacing: 0) {
-                ForEach(Array(exercises.enumerated()), id: \.offset) { index, item in
-                    ExerciseRow(item: item)
-                        .padding(.horizontal, 20)
-                    // Add divider between exercises (but not after the last one)
-                    if index < exercises.count - 1 {
-                        Divider()
-                            .padding(.horizontal, 20)
-                    }
-                }
-            }
-            .padding(.vertical, 10)
-            .background(
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(Color.white)
-            )
-            .shadow(color: accentPinkColor.opacity(0.22), radius: 16, x: 0, y: 8)
-            .padding(.horizontal, 20)
+    var id: String {
+        switch self {
+        case .logCalories: return "logCalories"
+        case .meals: return "meals"
+        case .workout: return "workout"
+        case .profile: return "profile"
         }
     }
 }
 
 // MARK: - Main Home View
-// This is the central dashboard that shows nutrition progress and daily exercises
-// Users can access calorie logging, meals, and workout details from here
+// This is the central dashboard that shows nutrition progress and daily tracking
+// Users can access calorie logging, meals, workouts, and profile from here
 struct HomeView: View {
     // MARK: - State Management
     @StateObject private var authManager = AuthenticationManager.shared
@@ -227,13 +159,6 @@ struct HomeView: View {
     // MARK: - Constants & Data
     private let accentPink = Color(red: 0.984, green: 0.435, blue: 0.573) // #FB6F92
     
-    // Sample exercise data - in a real app, this would come from a database
-    private let exercises: [ExerciseItem] = [
-        ExerciseItem(title: "Push Ups", systemImage: "figure.strengthtraining.traditional", detail: "3 sets × 12 reps"),
-        ExerciseItem(title: "Bench Press", systemImage: "dumbbell", detail: "4 sets × 8–10 reps"),
-        ExerciseItem(title: "Incline Press", systemImage: "arrow.up.right.circle", detail: "3 sets × 10–12 reps"),
-        ExerciseItem(title: "Shoulder Press", systemImage: "figure.strengthtraining.functional", detail: "4 sets × 8–10 reps")
-    ]
     
     private let bottomBarHeight: CGFloat = 110
     
@@ -278,22 +203,6 @@ struct HomeView: View {
         authManager.currentUser?.displayName ?? "User"
     }
     
-    // MARK: - Sheet Type Enumeration
-    // This enum defines the different types of sheets we can present
-    // Each case represents a different feature page (calories, meals, profile)
-    enum SheetType: Identifiable {
-        case logCalories  // Plus button - log food intake
-        case meals        // Fork/knife button - browse meal options
-        case profile      // Person button - user profile
-        
-        var id: Int {
-            switch self {
-            case .logCalories: return 0
-            case .meals: return 1
-            case .profile: return 2
-            }
-        }
-    }
     
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -312,51 +221,21 @@ struct HomeView: View {
                         
                         Spacer()
                         
-                        // Debug buttons
-                        HStack(spacing: 8) {
-                            Button("Refresh") {
-                                refreshDashboardData()
+                        // Profile button
+                        Button(action: {
+                            withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
+                                selectedTab = 2
+                                activeSheet = .profile
                             }
-                            .font(.caption)
-                            .foregroundColor(.blue)
-                            
-                            Button("+500") {
-                                dailyTrackingManager.addCalories(500) { success, error in
-                                    if success {
-                                        print("✅ Added 500 calories")
-                                    } else {
-                                        print("❌ Failed to add calories: \(error ?? "Unknown error")")
-                                    }
-                                }
-                            }
-                            .font(.caption)
-                            .foregroundColor(.green)
-                            
-                            Button("-200") {
-                                dailyTrackingManager.removeCalories(200) { success, error in
-                                    if success {
-                                        print("✅ Removed 200 calories")
-                                    } else {
-                                        print("❌ Failed to remove calories: \(error ?? "Unknown error")")
-                                    }
-                                }
-                            }
-                            .font(.caption)
-                            .foregroundColor(.red)
-                            
-                            Button("Recalc") {
-                                authManager.recalculateAndUpdateGoalCalories { success, error in
-                                    if success {
-                                        print("✅ Goal calories recalculated")
-                                        dailyTrackingManager.loadCurrentDay()
-                                    } else {
-                                        print("❌ Failed to recalculate: \(error ?? "Unknown error")")
-                                    }
-                                }
-                            }
-                            .font(.caption)
-                            .foregroundColor(.orange)
+                        }) {
+                            Image(systemName: "person.crop.circle")
+                                .font(.system(size: 28, weight: .bold))
+                                .foregroundColor(selectedTab == 2 ? accentPink : .black)
+                                .scaleEffect(selectedTab == 2 ? 1.1 : 1.0)
+                                .animation(.spring(response: 0.3, dampingFraction: 0.7), value: selectedTab)
                         }
+                        .scaleEffect(selectedTab == 2 ? 1.05 : 1.0)
+                        .animation(.spring(response: 0.3, dampingFraction: 0.7), value: selectedTab)
                     }
                     .frame(maxWidth: .infinity, alignment: .center)
                     .padding(.top, 24)
@@ -507,12 +386,9 @@ struct HomeView: View {
                         .padding(.bottom, 20)
                     }
                     
-                    // Workout section - entire card is clickable and navigates to workout page
-                    NavigationLink(destination: WorkoutView()) {
-                        ExerciseListCard(exercises: exercises, accentPinkColor: accentPink)
-                    }
-                    .buttonStyle(PlainButtonStyle()) // Removes default button styling
-                    .padding(.bottom, bottomBarHeight + 20) // Space for bottom navigation
+                    // Space for bottom navigation
+                    Spacer()
+                        .frame(height: bottomBarHeight + 20)
                 }
             }
             
@@ -575,15 +451,15 @@ struct HomeView: View {
                     
                     Spacer()
                     
-                    // Right: Profile button with animated selection state
+                    // Right: Workout button with animated selection state
                     Button(action: {
                         withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
                             selectedTab = 2
-                            activeSheet = .profile
+                            activeSheet = .workout
                         }
                     }) {
                         VStack(spacing: 4) {
-                            Image(systemName: "person.crop.circle")
+                            Image(systemName: "figure.strengthtraining.traditional")
                                 .font(.system(size: 26, weight: .bold))
                                 .foregroundColor(selectedTab == 2 ? accentPink : .black)
                                 .scaleEffect(selectedTab == 2 ? 1.1 : 1.0)
@@ -599,6 +475,7 @@ struct HomeView: View {
                     }
                     .scaleEffect(selectedTab == 2 ? 1.05 : 1.0)
                     .animation(.spring(response: 0.3, dampingFraction: 0.7), value: selectedTab)
+                    
                 }
                 .padding(.horizontal, 45)
                 .frame(height: bottomBarHeight)
@@ -628,6 +505,9 @@ struct HomeView: View {
                     }
             case .meals:
                 MealsView()
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            case .workout:
+                WorkoutView()
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             case .profile:
                 ProfileView()
@@ -662,6 +542,7 @@ struct HomeView: View {
         
         print("✅ HomeView: Dashboard data refresh initiated")
     }
+    
 }
 
 // MARK: - Logged Food Row Component

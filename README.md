@@ -1,6 +1,6 @@
 # ReformX - iOS Fitness & Nutrition Tracking App
 
-A SwiftUI-based iOS application that helps users track their fitness journey, log calories, and manage workout routines with a beautiful, animated interface. Features dynamic calorie goal calculation using BMR (Basal Metabolic Rate) and TDEE (Total Daily Energy Expenditure) algorithms.
+A SwiftUI-based iOS application that helps users track their fitness journey, log calories, and manage nutrition with a beautiful, animated interface. Features dynamic calorie goal calculation using BMR (Basal Metabolic Rate) and TDEE (Total Daily Energy Expenditure) algorithms.
 
 ## App Architecture
 
@@ -12,7 +12,6 @@ A SwiftUI-based iOS application that helps users track their fitness journey, lo
 - **OnboardingStage1View.swift** - Personal details collection (name, DOB, gender)
 - **OnboardingStage2View.swift** - Physical data and preferences (height, weight, activity, goals)
 - **HomeView.swift** - Main dashboard with real-time nutrition tracking and progress visualization
-- **WorkoutView.swift** - Detailed workout routine display
 - **LogCaloriesView.swift** - Food logging interface
 - **MealsView.swift** - Meal browsing and management
 - **ProfileView.swift** - User profile management
@@ -21,7 +20,7 @@ A SwiftUI-based iOS application that helps users track their fitness journey, lo
 ```
 LandingView → LoginView → OnboardingStage1View → OnboardingStage2View → HomeView
                                                                          ↓
-                                                          [Workout, Log Calories, Meals, Profile]
+                                                          [Log Calories, Meals, Profile]
 ```
 
 ### 🔥 Firebase Integration
@@ -105,8 +104,6 @@ TDEE = BMR × Activity Multiplier
 - **CardTextField** - Styled text input with shadows
 - **DropdownCard** - Custom dropdown selection component
 - **NutritionRing** - Animated progress indicator
-- **ExerciseRow** - Individual exercise display component
-- **ExerciseListCard** - Container for workout exercises
 
 ### Design System
 - **Primary Color:** #FB6F92 (Accent Pink)
@@ -137,10 +134,6 @@ TDEE = BMR × Activity Multiplier
 - **Macro Breakdown**: Carbs, protein, and fats visualization
 - **Custom Bottom Navigation**: Animated tab bar with smooth transitions
 
-### 4. Workout Management (WorkoutView)
-- **Exercise Library**: Comprehensive workout routines
-- **Animated Exercise Items**: Smooth animations for exercise displays
-- **Detailed Exercise Info**: Sets, reps, and exercise descriptions
 - **Navigation Integration**: Seamless navigation back to dashboard
 
 ### 5. Calorie Logging (LogCaloriesView)
@@ -248,7 +241,6 @@ struct CalculationResult {
 
 ### Dashboard
 - Nutrition progress visualization
-- Workout overview with navigation
 - Custom animated tab bar
 
 ### Feature Pages
@@ -277,7 +269,6 @@ struct CalculationResult {
 ### Connected Screens
 - UserDetailsView (Setup)
 - HomeView (Dashboard)
-- WorkoutView (Exercises)
 - LogCaloriesView (Food Logging)
 - MealsView (Meal Management)
 - ProfileView (User Profile)
@@ -312,14 +303,14 @@ struct CalculationResult {
 ### Custom Components
 ```
 "can we combine the exercises in one container"
-"all this in one container when someone taps on that we will go to workout page"
+"all this in one container when someone taps on that we will go to meal page"
 "move the meals button inplace of dumbell and add a profile in place of meals"
 ```
 
 ### Animations & Transitions
 ```
 "Okay lets add some transitions and tab bar animations"
-"add smooth transitions to the navigation between views and enhance the workout page with animations"
+"add smooth transitions to the navigation between views and enhance the meal page with animations"
 ```
 
 ### Error Correction Prompts
@@ -363,7 +354,6 @@ ReformX/
 │   ├── OnboardingStage1View.swift    # Personal details collection
 │   ├── OnboardingStage2View.swift    # Physical data and preferences
 │   ├── HomeView.swift                # Main dashboard with progress tracking
-│   ├── WorkoutView.swift             # Workout routines and exercises
 │   ├── LogCaloriesView.swift         # Food logging interface
 │   ├── MealsView.swift               # Meal browsing and management
 │   ├── ProfileView.swift             # User profile management

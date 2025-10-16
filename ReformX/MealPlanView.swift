@@ -102,6 +102,7 @@ struct MealPlanView: View {
                 withAnimation {
                     isViewAnimated = true
                 }
+                // Meal plan is already loaded in MealPlanService init
             }
             .sheet(isPresented: $showingPreferences) {
                 MealPlanPreferencesSheet(
@@ -148,47 +149,39 @@ struct MealPlanHeader: View {
                 
                 Spacer()
                 
-                Button(action: onShowPreferences) {
-                    Image(systemName: "gearshape.fill")
-                        .font(.system(size: 20))
-                        .foregroundColor(accentPink)
-                        .scaleEffect(isViewAnimated ? 1.0 : 0.8)
-                        .opacity(isViewAnimated ? 1.0 : 0.0)
-                        .animation(.spring(response: 0.8, dampingFraction: 0.8).delay(0.2), value: isViewAnimated)
+                HStack(spacing: 16) {
+                    // Refresh (Generate) button - icon only
+                    Button(action: onGeneratePlan) {
+                        if isLoading {
+                            ProgressView()
+                                .scaleEffect(0.9)
+                                .foregroundColor(accentPink)
+                        } else {
+                            Image(systemName: "arrow.clockwise")
+                                .font(.system(size: 18, weight: .semibold))
+                                .foregroundColor(accentPink)
+                        }
+                    }
+                    .disabled(isLoading)
+                    .scaleEffect(isViewAnimated ? 1.0 : 0.8)
+                    .opacity(isViewAnimated ? 1.0 : 0.0)
+                    .animation(.spring(response: 0.8, dampingFraction: 0.8).delay(0.2), value: isViewAnimated)
+
+                    // Preferences button
+                    Button(action: onShowPreferences) {
+                        Image(systemName: "gearshape.fill")
+                            .font(.system(size: 18))
+                            .foregroundColor(accentPink)
+                    }
+                    .scaleEffect(isViewAnimated ? 1.0 : 0.8)
+                    .opacity(isViewAnimated ? 1.0 : 0.0)
+                    .animation(.spring(response: 0.8, dampingFraction: 0.8).delay(0.25), value: isViewAnimated)
                 }
             }
             .padding(.horizontal, 20)
             .padding(.top, 16)
             
-            // Generate Plan Button
-            Button(action: onGeneratePlan) {
-                HStack {
-                    if isLoading {
-                        ProgressView()
-                            .scaleEffect(0.8)
-                            .foregroundColor(.white)
-                    } else {
-                        Image(systemName: "wand.and.stars")
-                            .font(.system(size: 16, weight: .medium))
-                    }
-                    
-                    Text(isLoading ? "Generating Plan..." : "Generate Meal Plan")
-                        .font(.system(size: 16, weight: .semibold))
-                }
-                .foregroundColor(.white)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 14)
-                .background(
-                    RoundedRectangle(cornerRadius: 12)
-                        .fill(accentPink)
-                        .opacity(isLoading ? 0.7 : 1.0)
-                )
-            }
-            .disabled(isLoading)
-            .padding(.horizontal, 20)
-            .offset(y: isViewAnimated ? 0 : 20)
-            .opacity(isViewAnimated ? 1.0 : 0.0)
-            .animation(.spring(response: 0.8, dampingFraction: 0.8).delay(0.3), value: isViewAnimated)
+            // Removed large generate button; using icon-only refresh in header
         }
         .padding(.bottom, 24)
     }

@@ -4,6 +4,9 @@ struct ProfileView: View {
     @EnvironmentObject var authManager: AuthenticationManager
     @Environment(\.dismiss) private var dismiss
     @State private var showLogoutAlert = false
+    @State private var showWeightSheet = false
+    @State private var showGoalSheet = false
+    @State private var isSaving = false
     
     var body: some View {
         VStack(spacing: 24) {
@@ -38,14 +41,9 @@ struct ProfileView: View {
             }
             .padding(.top, 40)
             
-            Spacer()
-            
-            // Profile options (placeholder for future features)
+            // Profile options - centered
             VStack(spacing: 16) {
-                ProfileOptionRow(icon: "person.circle", title: "Edit Profile", action: {})
-                ProfileOptionRow(icon: "bell", title: "Notifications", action: {})
-                ProfileOptionRow(icon: "gear", title: "Settings", action: {})
-                ProfileOptionRow(icon: "questionmark.circle", title: "Help & Support", action: {})
+                ProfileOptionRow(icon: "person.circle", title: "Edit Profile", action: { showWeightSheet = true })
             }
             .padding(.horizontal, 20)
             
@@ -80,6 +78,24 @@ struct ProfileView: View {
             }
         } message: {
             Text("Are you sure you want to sign out?")
+        }
+        // Edit Profile Sheet
+        .sheet(isPresented: $showWeightSheet) {
+            EditProfileSheet(
+                currentWeight: authManager.currentUser?.weightKg,
+                currentGoal: authManager.currentUser?.goal,
+                onSave: { newWeight, newGoal in
+                    isSaving = true
+                    var updates: [String: Any] = [:]
+                    if let weight = newWeight { updates["weightKg"] = weight }
+                    if let goal = newGoal { updates["goal"] = goal }
+                    authManager.saveUserData(stage2Data: updates) { _, _ in
+                        isSaving = false
+                        showWeightSheet = false
+                    }
+                },
+                onCancel: { showWeightSheet = false }
+            )
         }
     }
 }
@@ -116,6 +132,71 @@ struct ProfileOptionRow: View {
             )
         }
         .buttonStyle(PlainButtonStyle())
+    }
+}
+
+// MARK: - Edit Profile Sheet
+private struct EditProfileSheet: View {
+    @State private var weightText: String
+    @State private var selectedGoal: String
+    let onSave: (Double?, String?) -> Void
+    let onCancel: () -> Void
+    
+    private let goals = [
+        "lose_weight",
+        "build_muscle", 
+        "improve_fitness",
+        "maintain_weight",
+        "gain_weight"
+    ]
+    
+    init(currentWeight: Double?, currentGoal: String?, onSave: @escaping (Double?, String?) -> Void, onCancel: @escaping () -> Void) {
+        self._weightText = State(initialValue: currentWeight != nil ? String(format: "%.1f", currentWeight!) : "")
+        self._selectedGoal = State(initialValue: currentGoal ?? "maintain_weight")
+        self.onSave = onSave
+        self.onCancel = onCancel
+    }
+    
+    var body: some View {
+        NavigationView {
+            Form {
+                Section(header: Text("Weight (kg)")) {
+                    TextField("e.g. 72.5", text: $weightText)
+                        .keyboardType(.decimalPad)
+                }
+                Section(header: Text("Goal")) {
+                    Picker("Goal", selection: $selectedGoal) {
+                        ForEach(goals, id: \.self) { goal in
+                            Text(displayName(for: goal)).tag(goal)
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Edit Profile")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel", action: onCancel)
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") {
+                        let weight = Double(weightText)
+                        onSave(weight, selectedGoal)
+                    }
+                    .disabled(weightText.isEmpty || Double(weightText) == nil)
+                }
+            }
+        }
+    }
+    
+    private func displayName(for goal: String) -> String {
+        switch goal {
+        case "lose_weight": return "Lose Weight"
+        case "build_muscle": return "Build Muscle"
+        case "improve_fitness": return "Improve Fitness"
+        case "maintain_weight": return "Maintain Weight"
+        case "gain_weight": return "Gain Weight"
+        default: return goal
+        }
     }
 }
 

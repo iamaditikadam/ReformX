@@ -82,42 +82,28 @@ private struct MealsHeader: View {
             
             Spacer()
             
-            Text("Meals")
-                .font(.system(size: 20, weight: .bold))
-                .foregroundColor(.black)
-                .offset(y: isViewAnimated ? 0 : 20)
-                .opacity(isViewAnimated ? 1.0 : 0.0)
-                .animation(.spring(response: 0.8, dampingFraction: 0.8).delay(0.1), value: isViewAnimated)
-            
-            Spacer()
-            
             Button(action: onGeneratePlan) {
-                HStack(spacing: 8) {
-                    if isLoading {
-                        ProgressView()
-                            .scaleEffect(0.8)
-                            .foregroundColor(.white)
-                    } else {
-                        Image(systemName: "wand.and.stars")
-                            .font(.system(size: 16, weight: .medium))
-                    }
-                    
-                    Text(isLoading ? "Generating..." : "Generate")
-                        .font(.system(size: 14, weight: .semibold))
+                if isLoading {
+                    ProgressView()
+                        .scaleEffect(0.9)
+                        .foregroundColor(accentPink)
+                } else {
+                    Image(systemName: "arrow.clockwise")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundColor(accentPink)
                 }
-                .foregroundColor(.white)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 8)
-                .background(
-                    RoundedRectangle(cornerRadius: 20)
-                        .fill(accentPink)
-                        .opacity(isLoading ? 0.7 : 1.0)
-                )
-                .scaleEffect(isViewAnimated ? 1.0 : 0.8)
-                .opacity(isViewAnimated ? 1.0 : 0.0)
-                .animation(.spring(response: 0.8, dampingFraction: 0.8).delay(0.2), value: isViewAnimated)
             }
             .disabled(isLoading)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .background(
+                RoundedRectangle(cornerRadius: 16)
+                    .fill(Color.white)
+                    .opacity(0.001)
+            )
+            .scaleEffect(isViewAnimated ? 1.0 : 0.8)
+            .opacity(isViewAnimated ? 1.0 : 0.0)
+            .animation(.spring(response: 0.8, dampingFraction: 0.8).delay(0.2), value: isViewAnimated)
         }
         .padding(.horizontal, 20)
         .padding(.top, 16)
