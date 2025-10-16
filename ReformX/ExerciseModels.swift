@@ -85,7 +85,7 @@ class ExercisePlanService: ObservableObject {
 
         let encoder = JSONEncoder()
         encoder.outputFormatting = .prettyPrinted
-        request.httpBody = try encoder.encode(["userProfile": userProfile])
+        request.httpBody = try encoder.encode(userProfile)
 
         print("🏋️ ExercisePlanService: Making API call to \(url)")
         print("🏋️ ExercisePlanService: Request Body: \(String(data: request.httpBody!, encoding: .utf8) ?? "N/A")")
