@@ -3,15 +3,30 @@
 //  ReformX
 //
 //  Authors: Sumit Sharma, Aditi Kadam
-//  Description: Strongly-typed workout request/response models and domain
-//  types used by the workout generator and progress tracking features.
+//  Description: Data models for workout generation and progress tracking
 //
 
 import Foundation
 
 // MARK: - Workout Request Models
-/// Request payload sent to the workout generator API.
 
+/// Request payload sent to the workout generator API.
+///
+/// This structure contains the parameters needed to generate a personalized workout plan.
+/// The workout generator creates exercise routines based on the specified workout type.
+///
+/// ## Supported Workout Types
+/// - **Push**: Chest, shoulders, and triceps exercises
+/// - **Pull**: Back and biceps exercises  
+/// - **Legs**: Lower body and leg exercises
+///
+/// ## Usage
+/// ```swift
+/// let request = WorkoutRequest(workoutType: "Push")
+/// ```
+///
+/// - Note: Workout type is case-sensitive and must match exactly.
+/// - Important: The API will return an error for unsupported workout types.
 struct WorkoutRequest: Codable {
     let workoutType: String // "Push", "Pull", "Legs"
 }
@@ -26,7 +41,31 @@ struct WorkoutResponse: Codable {
     let createdAt: String
 }
 
-/// A single exercise in a workout, with sets/reps and completion state.
+/// A single exercise in a workout with sets, reps, and completion tracking.
+///
+/// This structure represents an individual exercise within a workout routine.
+/// It includes the exercise details and tracks whether the user has completed it.
+///
+/// ## Key Properties
+/// - **id**: Unique identifier for the exercise
+/// - **name**: Display name of the exercise
+/// - **sets**: Number of sets to perform
+/// - **reps**: Number of repetitions per set
+/// - **isCompleted**: Whether the user has completed this exercise
+///
+/// ## Usage
+/// ```swift
+/// let exercise = WorkoutExercise(
+///     id: "ex_001",
+///     name: "Push-ups",
+///     sets: 3,
+///     reps: 15,
+///     isCompleted: false
+/// )
+/// ```
+///
+/// - Note: The `isCompleted` property defaults to `false` and is updated as the user progresses.
+/// - Important: This struct implements `Identifiable` for SwiftUI list rendering.
 struct WorkoutExercise: Codable, Identifiable {
     let id: String
     let name: String
@@ -61,7 +100,7 @@ struct WorkoutExercise: Codable, Identifiable {
 // MARK: - Workout Service
 
 class WorkoutService: ObservableObject {
-    private let apiBaseURL = "https://qszvjw8gxd.execute-api.us-east-1.amazonaws.com/prod"
+    private let apiBaseURL = ConfigManager.AWSConfig.apiBaseURL
     
     func generateWorkout(request: WorkoutRequest) async throws -> WorkoutResponse {
         guard let url = URL(string: "\(apiBaseURL)/workout-generator") else {

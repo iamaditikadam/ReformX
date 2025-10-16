@@ -12,6 +12,42 @@ import SwiftUI
 // MARK: - Local Storage Manager
 
 /// Manages local persistence for meal and workout plans using UserDefaults.
+///
+/// `LocalStorageManager` provides a centralized way to persist and retrieve meal plans and
+/// workout data locally on the device. It uses `UserDefaults` for simple key-value storage
+/// and implements the singleton pattern for consistent access throughout the app.
+///
+/// ## Key Features
+/// - **Meal Plan Storage**: Save and retrieve generated meal plans
+/// - **Workout Plan Storage**: Store workout routines with completion state
+/// - **Data Persistence**: Automatic saving and loading of user data
+/// - **Offline Support**: Works without internet connection
+/// - **Data Validation**: Ensures data integrity during storage operations
+///
+/// ## Usage
+/// ```swift
+/// let storageManager = LocalStorageManager.shared
+///
+/// // Save a meal plan
+/// storageManager.saveMealPlan(mealPlan)
+///
+/// // Retrieve current meal plan
+/// if let currentPlan = storageManager.getCurrentMealPlan() {
+///     // Use the meal plan
+/// }
+///
+/// // Save workout with completion state
+/// storageManager.saveWorkoutPlan(workout, exercises: exercises)
+/// ```
+///
+/// ## Storage Keys
+/// - `currentMealPlan`: Stores the current active meal plan
+/// - `savedMealPlans`: Stores historical meal plans
+/// - `currentWorkoutPlan`: Stores the current active workout plan
+/// - `savedWorkoutPlans`: Stores historical workout plans
+///
+/// - Important: All operations are synchronous and should be called on the main queue.
+/// - Note: Data is automatically encoded/decoded using the `Codable` protocol.
 class LocalStorageManager: ObservableObject {
     static let shared = LocalStorageManager()
     

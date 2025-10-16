@@ -9,9 +9,11 @@ import Foundation
 import Combine
 
 /// Configuration for the USDA Food Data Central API.
+/// Now uses secure configuration management through ConfigManager
 struct USDAAPIConfig {
-    static let apiKey = "KpGKqBkBJ22R4BcZCRSNpeLbjbW2aH9zkaHBfFcp"
-    static let baseURL = "https://api.nal.usda.gov/fdc/v1"
+    /// USDA API key loaded securely from environment variables
+    static let apiKey: String = ConfigManager.USDAConfig.apiKey
+    static let baseURL = ConfigManager.USDAConfig.baseURL
 }
 
 /// Represents the various states of a food search operation.

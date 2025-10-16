@@ -2,13 +2,43 @@
 //  MealPlanModels.swift
 //  ReformX
 //
-//  Created by Assistant on 9/10/2025.
-//  Models for AWS Lambda meal planning integration
+//  Authors: Sumit Sharma, Aditi Kadam
+//  Description: Data models for meal plan generation and management
 //
 
 import Foundation
 
 // MARK: - Meal Plan Request
+
+/// Request payload sent to the meal plan generation API.
+///
+/// This structure contains all the parameters needed to generate a personalized meal plan,
+/// including user preferences, dietary requirements, and nutritional goals.
+///
+/// ## Key Properties
+/// - **goalCalories**: Daily calorie target for the user
+/// - **macroSplit**: Distribution of macronutrients (carbs, protein, fat)
+/// - **diet**: Specific diet type (vegetarian, vegan, keto, etc.)
+/// - **allergens**: List of food allergens to avoid
+/// - **dislikes**: Foods the user dislikes
+/// - **mealsPerDay**: Number of meals to generate per day
+/// - **date**: Target date for the meal plan
+///
+/// ## Usage
+/// ```swift
+/// let request = MealPlanRequest(
+///     goalCalories: 2000,
+///     macroSplit: MealPlanRequest.MacroSplit(carbs: 45.0, protein: 25.0, fat: 30.0),
+///     diet: "vegetarian",
+///     allergens: ["nuts", "dairy"],
+///     dislikes: ["mushrooms", "olives"],
+///     mealsPerDay: 3,
+///     date: "2025-01-15"
+/// )
+/// ```
+///
+/// - Note: Macro percentages should sum to 100% for optimal results.
+/// - Important: All allergens and dislikes are case-sensitive.
 struct MealPlanRequest: Codable {
     let goalCalories: Int
     let macroSplit: MacroSplit
@@ -18,10 +48,31 @@ struct MealPlanRequest: Codable {
     let mealsPerDay: Int
     let date: String // ISO 8601 format
     
+    /// Macronutrient distribution for meal planning.
+    ///
+    /// This structure defines the percentage breakdown of macronutrients (carbohydrates,
+    /// protein, and fat) for the meal plan. All values should be percentages that sum to 100%.
+    ///
+    /// ## Usage
+    /// ```swift
+    /// let macroSplit = MealPlanRequest.MacroSplit(
+    ///     carbs: 45.0,    // 45% carbohydrates
+    ///     protein: 25.0,  // 25% protein
+    ///     fat: 30.0       // 30% fat
+    /// )
+    /// ```
+    ///
+    /// - Note: Values should be percentages (e.g., 45.0 for 45%).
+    /// - Important: The sum of all three values should equal 100%.
     struct MacroSplit: Codable {
-        let carbs: Double // percentage
-        let protein: Double // percentage
-        let fat: Double // percentage
+        /// Percentage of calories from carbohydrates.
+        let carbs: Double
+        
+        /// Percentage of calories from protein.
+        let protein: Double
+        
+        /// Percentage of calories from fat.
+        let fat: Double
     }
 }
 

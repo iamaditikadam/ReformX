@@ -24,7 +24,7 @@ import FirebaseAuth
     }
     
     // AWS API Gateway URL - Will be updated after Terraform deployment
-    private let apiBaseURL = "https://yjxgm36w5f.execute-api.us-east-1.amazonaws.com/prod"
+    private let apiBaseURL = ConfigManager.AWSConfig.apiBaseURL
     private let generateMealPlanEndpoint = "/meal-plan/generate"
     
     // MARK: - Load Existing Meal Plan

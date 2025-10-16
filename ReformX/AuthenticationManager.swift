@@ -2,8 +2,8 @@
 //  AuthenticationManager.swift
 //  ReformX
 //
-//  This class manages user authentication state throughout the app.
-//  It handles login, logout, and maintains the current user session.
+//  Authors: Sumit Sharma, Aditi Kadam
+//  Description: Manages user authentication, profile creation, and data persistence
 //
 
 import SwiftUI
@@ -11,11 +11,73 @@ import Combine
 import FirebaseAuth
 import FirebaseFirestore
 
+/// Manages user authentication, profile creation, and data persistence.
+///
+/// `AuthenticationManager` is the central hub for all user-related operations including
+/// authentication, profile management, and data synchronization with Firebase. It implements
+/// the ObservableObject protocol to provide reactive updates to SwiftUI views.
+///
+/// ## Key Features
+/// - **Firebase Authentication**: Secure user registration and login
+/// - **Profile Management**: Complete user profile creation and updates
+/// - **Goal Calculation**: Automatic BMR/TDEE calculation and calorie goal setting
+/// - **Data Synchronization**: Real-time data sync with Firebase Firestore
+/// - **State Management**: Reactive state updates for UI components
+///
+/// ## Usage
+/// ```swift
+/// @StateObject private var authManager = AuthenticationManager.shared
+///
+/// // Check authentication status
+/// if authManager.isAuthenticated {
+///     // User is logged in
+/// }
+///
+/// // Sign in user
+/// authManager.signInWithPassword(email: email, password: password) { success, error in
+///     if success {
+///         // User signed in successfully
+///     }
+/// }
+/// ```
+///
+/// ## Authentication Flow
+/// 1. User creates account or signs in
+/// 2. Profile data is collected through onboarding
+/// 3. Calorie goals are calculated automatically
+/// 4. Data is synchronized with Firebase
+/// 5. User can update profile and goals as needed
+///
+/// ## Data Model
+/// The manager works with a comprehensive `User` model that includes:
+/// - Personal information (name, DOB, gender)
+/// - Physical metrics (height, weight, activity level)
+/// - Health goals and calculated calorie targets
+/// - Dietary preferences and requirements
+///
+/// - Important: This class requires Firebase to be properly configured before use.
+/// - Note: All operations are asynchronous and use completion handlers for results.
 class AuthenticationManager: ObservableObject {
+    /// Indicates whether the user is currently authenticated.
+    ///
+    /// This property is automatically updated when the authentication state changes.
+    /// It's published to SwiftUI views for reactive updates.
     @Published var isAuthenticated = false
+    
+    /// The currently authenticated user's profile data.
+    ///
+    /// This property contains the complete user profile including personal information,
+    /// physical metrics, goals, and preferences. It's nil when no user is authenticated.
     @Published var currentUser: User?
     
+    /// Shared instance of the authentication manager.
+    ///
+    /// Use this singleton instance throughout the app to access authentication functionality.
     static let shared = AuthenticationManager()
+    
+    /// Firebase Firestore database instance.
+    ///
+    /// Used for storing and retrieving user profile data.
     private let db = Firestore.firestore()
     
     private init() {
@@ -35,6 +97,29 @@ class AuthenticationManager: ObservableObject {
     // MARK: - Authentication Methods
     
     
+    /// Signs in a user with email and password.
+    ///
+    /// This method authenticates a user using Firebase Authentication with the provided
+    /// email and password credentials.
+    ///
+    /// - Parameters:
+    ///   - email: The user's email address
+    ///   - password: The user's password
+    ///   - completion: A completion handler that returns success status and error message
+    ///
+    /// ## Usage
+    /// ```swift
+    /// authManager.signInWithPassword(email: "user@example.com", password: "password123") { success, error in
+    ///     if success {
+    ///         // User signed in successfully
+    ///     } else {
+    ///         // Handle error
+    ///         print("Sign in failed: \(error ?? "Unknown error")")
+    ///     }
+    /// }
+    /// ```
+    ///
+    /// - Note: The completion handler is called on the main queue.
     func signInWithPassword(email: String, password: String, completion: @escaping (Bool, String?) -> Void) {
         Auth.auth().signIn(withEmail: email, password: password) { [weak self] result, error in
             DispatchQueue.main.async {
@@ -551,17 +636,74 @@ class AuthenticationManager: ObservableObject {
 }
 
 // MARK: - User Model
+/// Represents a complete user profile with personal information and health metrics.
+///
+/// The `User` struct contains all the information needed to create personalized
+/// meal plans and track fitness progress. It implements `Codable` for Firebase
+/// serialization and `Identifiable` for SwiftUI list rendering.
+///
+/// ## Key Properties
+/// - **Personal Info**: Name, email, date of birth, gender
+/// - **Physical Metrics**: Height, weight, activity level
+/// - **Health Goals**: Primary goal and dietary requirements
+/// - **Calculated Values**: BMR, TDEE, and daily calorie targets
+///
+/// ## Usage
+/// ```swift
+/// let user = User(
+///     id: "user123",
+///     email: "user@example.com",
+///     displayName: "John Doe",
+///     dob: "1990-01-01",
+///     gender: "male",
+///     heightCm: 180.0,
+///     weightKg: 75.0,
+///     activityLevel: "moderate",
+///     goal: "lose_weight",
+///     dietaryRequirements: ["vegetarian"],
+///     goalCalories: 2200,
+///     onboardingCompleted: true,
+///     createdAt: Date(),
+///     updatedAt: Date()
+/// )
+/// ```
+///
+/// - Note: All date fields use "YYYY-MM-DD" format for consistency.
+/// - Important: The `goalCalories` field is calculated automatically based on other metrics.
 struct User: Codable, Identifiable {
+    /// Unique identifier for the user (Firebase UID).
     let id: String
+    
+    /// User's email address used for authentication.
     let email: String
+    
+    /// User's display name shown throughout the app.
     let displayName: String
-    let dob: String // "YYYY-MM-DD" format
-    let gender: String? // "male" | "female" | "other" | "prefer_not_to_say"
-    let heightCm: Double? // height in centimeters
-    let weightKg: Double? // weight in kilograms
-    let activityLevel: String? // "sedentary" | "light" | "moderate" | "active" | "athlete"
-    let goal: String? // "lose_weight" | "build_muscle" | "improve_fitness" | "maintain_weight" | "gain_weight"
-    let dietaryRequirements: [String]? // ["vegetarian", "vegan", "gluten_free", "dairy_free", "keto", "paleo", "none"]
+    
+    /// Date of birth in "YYYY-MM-DD" format.
+    let dob: String
+    
+    /// User's gender identity.
+    /// - "male" | "female" | "other" | "prefer_not_to_say"
+    let gender: String?
+    
+    /// User's height in centimeters.
+    let heightCm: Double?
+    
+    /// User's weight in kilograms.
+    let weightKg: Double?
+    
+    /// User's activity level for TDEE calculation.
+    /// - "sedentary" | "light" | "moderate" | "active" | "athlete"
+    let activityLevel: String?
+    
+    /// User's primary health goal.
+    /// - "lose_weight" | "build_muscle" | "improve_fitness" | "maintain_weight" | "gain_weight"
+    let goal: String?
+    
+    /// Array of dietary requirements and preferences.
+    /// - ["vegetarian", "vegan", "gluten_free", "dairy_free", "keto", "paleo", "none"]
+    let dietaryRequirements: [String]?
     let goalCalories: Int? // calculated daily calorie target
     let onboardingCompleted: Bool?
     let createdAt: Date
