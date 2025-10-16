@@ -2,7 +2,7 @@
 //  WorkoutView.swift
 //  ReformX
 //
-//  Simple workout view with Push/Pull/Legs selection and exercise generation
+//  Workout view with Push/Pull/Legs selection and exercise generation
 //
 
 import SwiftUI
