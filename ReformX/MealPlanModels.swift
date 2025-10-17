@@ -47,6 +47,10 @@ struct MealPlanRequest: Codable {
     let dislikes: [String]?
     let mealsPerDay: Int
     let date: String // ISO 8601 format
+    /// A client-provided token to introduce variation across requests
+    /// even when preferences are identical. The backend may use this
+    /// seed to randomize meal selection deterministically.
+    let variationSeed: String?
     
     /// Macronutrient distribution for meal planning.
     ///

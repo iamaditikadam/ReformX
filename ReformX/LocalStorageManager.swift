@@ -8,6 +8,7 @@
 
 import Foundation
 import SwiftUI
+import WidgetKit
 
 // MARK: - Local Storage Manager
 
@@ -52,6 +53,7 @@ class LocalStorageManager: ObservableObject {
     static let shared = LocalStorageManager()
     
     private let userDefaults = UserDefaults.standard
+    private let sharedDefaults = UserDefaults(suiteName: "group.com.test.ReformX")
     
     // MARK: - Storage Keys
     private enum StorageKeys {
@@ -227,6 +229,26 @@ class LocalStorageManager: ObservableObject {
         userDefaults.removeObject(forKey: StorageKeys.currentMealPlan)
         userDefaults.removeObject(forKey: StorageKeys.currentWorkoutPlan)
         print("💾 Cleared all stored data")
+    }
+    
+    // MARK: - Widget Data Updates
+    
+    /// Updates shared data for the widget extension
+    /// - Parameters:
+    ///   - caloriesConsumed: Current calories consumed today
+    ///   - caloriesGoal: Daily calorie goal
+    ///   - carbsCalories: Calories from carbohydrates
+    ///   - proteinCalories: Calories from protein
+    ///   - fatsCalories: Calories from fats
+    func updateWidgetData(caloriesConsumed: Int, caloriesGoal: Int, carbsCalories: Int, proteinCalories: Int, fatsCalories: Int) {
+        sharedDefaults?.set(caloriesConsumed, forKey: "dailyCaloriesConsumed")
+        sharedDefaults?.set(caloriesGoal, forKey: "calorieGoal")
+        sharedDefaults?.set(carbsCalories, forKey: "dailyCarbsCalories")
+        sharedDefaults?.set(proteinCalories, forKey: "dailyProteinCalories")
+        sharedDefaults?.set(fatsCalories, forKey: "dailyFatsCalories")
+        
+        // Update widget timeline
+        WidgetCenter.shared.reloadTimelines(ofKind: "ReformXWidget")
     }
 }
 

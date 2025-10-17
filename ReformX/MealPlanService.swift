@@ -54,7 +54,8 @@ import FirebaseAuth
                 allergens: preferences.allergens,
                 dislikes: preferences.dislikes,
                 mealsPerDay: preferences.mealsPerDay,
-                date: ISO8601DateFormatter().string(from: Date())
+                date: ISO8601DateFormatter().string(from: Date()),
+                variationSeed: UUID().uuidString
             )
             
             // Minimized logging
@@ -85,7 +86,16 @@ import FirebaseAuth
             throw MealPlanError.invalidURL
         }
         
-        var urlRequest = URLRequest(url: url)
+        // Append cache-busting query parameter so intermediate caches
+        // never serve stale responses when regenerating
+        var components = URLComponents(url: url, resolvingAgainstBaseURL: false)
+        let nonce = UUID().uuidString
+        var queryItems = components?.queryItems ?? []
+        queryItems.append(URLQueryItem(name: "_", value: nonce))
+        components?.queryItems = queryItems
+        let finalURL = components?.url ?? url
+        
+        var urlRequest = URLRequest(url: finalURL)
         urlRequest.httpMethod = "POST"
         urlRequest.setValue("application/json", forHTTPHeaderField: "Content-Type")
         

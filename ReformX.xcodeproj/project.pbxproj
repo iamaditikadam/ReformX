@@ -33,26 +33,40 @@
 		};
 /* End PBXContainerItemProxy section */
 
+/* Begin PBXCopyFilesBuildPhase section */
+		E06845C62EA26B7800634BF5 /* CopyFiles */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 12;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
 		E03018EE2E5E049400C7FF3F /* ReformX.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ReformX.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		E03018FB2E5E049700C7FF3F /* ReformXTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ReformXTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		E03019052E5E049700C7FF3F /* ReformXUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ReformXUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		E06845CA2EA26CD700634BF5 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
+		E06845CC2EA26CE100634BF5 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
 		E03293272E8ED03F00030DDF /* Exceptions for "ReformX" folder in "ReformXTests" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				.env,
 				"GoogleService-Info.plist",
-				".env",
 			);
 			target = E03018FA2E5E049700C7FF3F /* ReformXTests */;
 		};
 		E03293282E8ED03F00030DDF /* Exceptions for "ReformX" folder in "ReformXUITests" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				.env,
 				"GoogleService-Info.plist",
-				".env",
 			);
 			target = E03019042E5E049700C7FF3F /* ReformXUITests */;
 		};
@@ -124,6 +138,7 @@
 				E03018FE2E5E049700C7FF3F /* ReformXTests */,
 				E036F8512E60A11D007E1994 /* Assets */,
 				E03019082E5E049700C7FF3F /* ReformXUITests */,
+				E06845C92EA26CD600634BF5 /* Frameworks */,
 				E03018EF2E5E049400C7FF3F /* Products */,
 			);
 			sourceTree = "<group>";
@@ -138,6 +153,15 @@
 			name = Products;
 			sourceTree = "<group>";
 		};
+		E06845C92EA26CD600634BF5 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				E06845CC2EA26CE100634BF5 /* SwiftUI.framework */,
+				E06845CA2EA26CD700634BF5 /* WidgetKit.framework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -148,6 +172,7 @@
 				E03018EA2E5E049400C7FF3F /* Sources */,
 				E03018EB2E5E049400C7FF3F /* Frameworks */,
 				E03018EC2E5E049400C7FF3F /* Resources */,
+				E06845C62EA26B7800634BF5 /* CopyFiles */,
 			);
 			buildRules = (
 			);
@@ -224,7 +249,7 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
-				LastSwiftUpdateCheck = 1640;
+				LastSwiftUpdateCheck = 2600;
 				LastUpgradeCheck = 1640;
 				TargetAttributes = {
 					E03018ED2E5E049400C7FF3F = {
@@ -452,6 +477,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = ReformX/ReformX.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = T4RK7XQ7V3;
@@ -481,6 +507,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = ReformX/ReformX.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = T4RK7XQ7V3;
