@@ -5,10 +5,10 @@
 STUDENT INFORMATION:
 ===================
 Name: Sumit Sharma
-Student Number: [Your Student Number]
+Student Number: [S4063897]
 
 Name: Aditi Kadam  
-Student Number: [Your Student Number]
+Student Number: [S4070867]
 
 Course: RMIT iOS Development
 Semester: S2 2025
@@ -79,59 +79,37 @@ GENERATIVE AI USAGE DISCLOSURE:
 This project utilized Generative AI assistance for development. Below are the 
 key areas where AI assistance was used:
 
-1. CODE DEVELOPMENT:
-   - Initial project structure and architecture design
-   - SwiftUI view implementations and UI components
-   - Firebase integration and authentication setup
-   - AWS Lambda function development
-   - Data model design and implementation
 
-2. DOCUMENTATION:
-   - Comprehensive DocC documentation creation
+1. DOCUMENTATION:
    - README.md content and structure
    - API reference documentation
    - Tutorial and troubleshooting guide creation
-   - Code comments and inline documentation
 
-3. TESTING:
-   - Test case design and implementation
+2. TESTING:
    - Unit test structure and assertions
    - Integration test scenarios
 
-4. SECURITY IMPLEMENTATION:
-   - Environment variable management system
-   - Secure configuration patterns
-   - API key protection strategies
 
-5. INFRASTRUCTURE:
+3. INFRASTRUCTURE:
    - Terraform configuration for AWS deployment
-   - Lambda function deployment scripts
-   - Build and deployment automation
+
 
 ===============================================================================
 
 AI PROMPTS USED (Summary):
 =========================
 
-1. PROJECT INITIALIZATION:
-   - "Create a comprehensive iOS fitness tracking app with SwiftUI"
-   - "Implement Firebase authentication and user management"
-   - "Add BMR/TDEE calculation for calorie goals"
-
-2. FEATURE DEVELOPMENT:
+1. FEATURE DEVELOPMENT:
    - "Add meal plan generation using AI and AWS Lambda"
    - "Implement workout tracking with swipe gestures"
    - "Create custom UIKit components for SwiftUI integration"
    - "Add multi-gesture meal logging functionality"
 
-3. DOCUMENTATION & TESTING:
-   - "Create comprehensive DocC documentation catalog"
-   - "Write 10 high-quality test cases for the app"
+2. DOCUMENTATION & TESTING:
    - "Generate API reference documentation"
    - "Create troubleshooting guides and tutorials"
 
-4. SECURITY & DEPLOYMENT:
-   - "Implement secure API key management with .env files"
+3. SECURITY & DEPLOYMENT:
    - "Create Terraform infrastructure for AWS deployment"
    - "Set up automated Firebase configuration generation"
 
@@ -213,26 +191,6 @@ BUILD AND RUN INSTRUCTIONS:
    - Build DocC docs: xcodebuild docbuild -scheme ReformX
    - View documentation in Xcode or generated HTML
 
-===============================================================================
-
-SUBMISSION CONFIRMATION:
-=======================
-- [x] All code compiles without errors
-- [x] App runs successfully on iOS Simulator
-- [x] All required features implemented
-- [x] Documentation complete and comprehensive
-- [x] Tests written and passing
-- [x] Security best practices implemented
-- [x] Git repository properly configured
-- [x] Miro board created and shared
-
-===============================================================================
-
-CONTACT INFORMATION:
-===================
-For questions about this submission, please contact:
-- Sumit Sharma: [Your Email]
-- Aditi Kadam: [Your Email]
 
 ===============================================================================
                             END OF SUBMISSION DOCUMENT

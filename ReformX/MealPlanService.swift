@@ -25,7 +25,7 @@ import FirebaseAuth
     
     // AWS API Gateway URL - Will be updated after Terraform deployment
     private let apiBaseURL = ConfigManager.AWSConfig.apiBaseURL
-    private let generateMealPlanEndpoint = "/meal-plan/generate"
+    private let generateMealPlanEndpoint = "/meal-planner"
     
     // MARK: - Load Existing Meal Plan
     
@@ -46,15 +46,6 @@ import FirebaseAuth
         // Minimized logging for production UX
         
         do {
-            // Get Firebase ID token for authorization
-            guard let user = Auth.auth().currentUser else {
-                mealPlanState = .error("User not authenticated")
-                isLoading = false
-                return
-            }
-            
-            let idToken = try await user.getIDToken()
-            
             // Create request payload
             let request = MealPlanRequest(
                 goalCalories: preferences.goalCalories,
@@ -68,8 +59,8 @@ import FirebaseAuth
             
             // Minimized logging
             
-            // Generate meal plan using AWS API
-            let mealPlan = try await performMealPlanRequest(request: request, idToken: idToken)
+            // Generate meal plan using AWS API (no longer needs Firebase token)
+            let mealPlan = try await performMealPlanRequest(request: request)
             
             // Minimal logging only
             
@@ -89,7 +80,7 @@ import FirebaseAuth
     
     // MARK: - Private Methods
     
-    private func performMealPlanRequest(request: MealPlanRequest, idToken: String) async throws -> MealPlanResponse {
+    private func performMealPlanRequest(request: MealPlanRequest) async throws -> MealPlanResponse {
         guard let url = URL(string: apiBaseURL + generateMealPlanEndpoint) else {
             throw MealPlanError.invalidURL
         }
@@ -97,7 +88,8 @@ import FirebaseAuth
         var urlRequest = URLRequest(url: url)
         urlRequest.httpMethod = "POST"
         urlRequest.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        urlRequest.setValue("Bearer \(idToken)", forHTTPHeaderField: "Authorization")
+        
+        // No authentication required - API Gateway is configured with authorization = "NONE"
         
         do {
             urlRequest.httpBody = try JSONEncoder().encode(request)

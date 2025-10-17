@@ -111,6 +111,8 @@ class WorkoutService: ObservableObject {
         urlRequest.httpMethod = "POST"
         urlRequest.setValue("application/json", forHTTPHeaderField: "Content-Type")
         
+        // No authentication required - API Gateway is configured with authorization = "NONE"
+        
         let encoder = JSONEncoder()
         encoder.outputFormatting = .prettyPrinted
         urlRequest.httpBody = try encoder.encode(request)

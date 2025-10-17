@@ -60,7 +60,11 @@ class USDAFoodService: ObservableObject {
         searchState = .searching
         
         let encodedQuery = query.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
-        guard let url = URL(string: "\(USDAAPIConfig.baseURL)/foods/search?query=\(encodedQuery)&api_key=\(USDAAPIConfig.apiKey)") else {
+        let fullURL = "\(USDAAPIConfig.baseURL)/foods/search?query=\(encodedQuery)&api_key=\(USDAAPIConfig.apiKey)"
+        print("🔍 USDAFoodService: Making request to: \(fullURL)")
+        
+        guard let url = URL(string: fullURL) else {
+            print("❌ USDAFoodService: Invalid URL constructed")
             searchState = .error("Invalid URL")
             isLoading = false
             return
@@ -68,7 +72,9 @@ class USDAFoodService: ObservableObject {
 
         searchTask = Task {
             do {
+                print("🔍 USDAFoodService: Starting network request...")
                 let (data, response) = try await URLSession.shared.data(from: url)
+                print("🔍 USDAFoodService: Network request completed")
                 
                 // Debug: Print response details
                 if let httpResponse = response as? HTTPURLResponse {
@@ -107,6 +113,11 @@ class USDAFoodService: ObservableObject {
                 if Task.isCancelled { return }
                 DispatchQueue.main.async {
                     print("❌ USDA API Error: \(error)")
+                    print("❌ Error details: \(error)")
+                    if let urlError = error as? URLError {
+                        print("❌ URLError code: \(urlError.code.rawValue)")
+                        print("❌ URLError description: \(urlError.localizedDescription)")
+                    }
                     self.searchState = .error("Failed to fetch foods: \(error.localizedDescription)")
                     self.isLoading = false
                 }

@@ -44,6 +44,7 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				"GoogleService-Info.plist",
+				".env",
 			);
 			target = E03018FA2E5E049700C7FF3F /* ReformXTests */;
 		};
@@ -51,6 +52,7 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				"GoogleService-Info.plist",
+				".env",
 			);
 			target = E03019042E5E049700C7FF3F /* ReformXUITests */;
 		};

@@ -8,22 +8,22 @@ ReformX is a modern iOS application that helps users track their fitness journey
 
 ## Features
 
-### 🎯 Smart Calorie Tracking
+### Smart Calorie Tracking
 - **BMR/TDEE Calculation**: Scientific calorie goal calculation using the Mifflin-St Jeor equation
 - **Dynamic Goal Updates**: Automatic recalculation when user data changes
 - **Real-time Progress**: Live calorie consumption monitoring with visual progress indicators
 
-### 🍽️ Intelligent Meal Planning
+### Intelligent Meal Planning
 - **AI-Powered Meal Generation**: Personalized meal plans based on dietary preferences
 - **USDA Food Database**: Comprehensive nutritional information from the official USDA database
 - **Local Storage**: Offline meal plan storage with cloud synchronization
 
-### 💪 Workout Management
+### Workout Management
 - **Exercise Generation**: AI-generated workout plans for Push, Pull, and Legs routines
 - **Progress Tracking**: Swipe-to-complete functionality with local and cloud storage
 - **Real-time Sync**: Firebase integration for cross-device workout progress
 
-### 🔐 Secure Authentication
+### Secure Authentication
 - **Firebase Authentication**: Secure user registration and login
 - **Profile Management**: Comprehensive user profile with goal tracking
 - **Data Privacy**: Secure API key management with environment variables

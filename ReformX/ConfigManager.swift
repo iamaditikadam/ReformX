@@ -62,18 +62,48 @@ final class ConfigManager {
     
     /// Loads environment variables from .env file
     private func loadEnvironmentVariables() {
-        guard let envPath = Bundle.main.path(forResource: ".env", ofType: nil) else {
-            print("⚠️ ConfigManager: .env file not found in bundle")
-            return
+        // Try to find .env file in the app bundle first
+        if let envPath = Bundle.main.path(forResource: ".env", ofType: nil) {
+            do {
+                let envContent = try String(contentsOfFile: envPath)
+                parseEnvironmentFile(content: envContent)
+                print("✅ ConfigManager: Environment variables loaded from bundle")
+                return
+            } catch {
+                print("❌ ConfigManager: Failed to load .env file from bundle: \(error)")
+            }
         }
         
-        do {
-            let envContent = try String(contentsOfFile: envPath)
-            parseEnvironmentFile(content: envContent)
-            print("✅ ConfigManager: Environment variables loaded successfully")
-        } catch {
-            print("❌ ConfigManager: Failed to load .env file: \(error)")
+        // Fallback: try to load from project directory (for development)
+        let projectEnvPath = Bundle.main.bundlePath.appending("/../../../.env")
+        if FileManager.default.fileExists(atPath: projectEnvPath) {
+            do {
+                let envContent = try String(contentsOfFile: projectEnvPath)
+                parseEnvironmentFile(content: envContent)
+                print("✅ ConfigManager: Environment variables loaded from project directory")
+                return
+            } catch {
+                print("❌ ConfigManager: Failed to load .env file from project: \(error)")
+            }
         }
+        
+        print("⚠️ ConfigManager: .env file not found. Using fallback values.")
+        // Set fallback values for development
+        setFallbackValues()
+    }
+    
+    /// Sets fallback values when .env file is not available
+    private func setFallbackValues() {
+        environmentVariables["USDA_API_KEY"] = "KpGKqBkBJ22R4BcZCRSNpeLbjbW2aH9zkaHBfFcp"
+        environmentVariables["FIREBASE_API_KEY"] = "AIzaSyCt1nEdL_6gqX-e9mV2JDyWMaxxY9TKlZc"
+        environmentVariables["FIREBASE_GCM_SENDER_ID"] = "209708636866"
+        environmentVariables["FIREBASE_PROJECT_ID"] = "recompx-18fc9"
+        environmentVariables["FIREBASE_STORAGE_BUCKET"] = "recompx-18fc9.firebasestorage.app"
+        environmentVariables["FIREBASE_GOOGLE_APP_ID"] = "1:209708636866:ios:157c2953c8755adafff95b"
+        environmentVariables["FIREBASE_BUNDLE_ID"] = "com.test.ReformX"
+        environmentVariables["AWS_API_BASE_URL"] = "https://qszvjw8gxd.execute-api.us-east-1.amazonaws.com/prod"
+        environmentVariables["AWS_API_KEY"] = "¡MEuHEy0Fv0slHuFy06iRtJLzKM/4aLfeJB2OKSYPKg="
+        print("✅ ConfigManager: Fallback values set")
     }
     
     /// Parses .env file content and extracts key-value pairs
