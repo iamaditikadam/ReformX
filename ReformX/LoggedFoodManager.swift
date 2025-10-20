@@ -24,7 +24,7 @@ class LoggedFoodManager: ObservableObject {
     /// Loads logged foods for today
     func loadLoggedFoods() {
         guard let uid = authManager.currentUser?.id else {
-            print("❌ LoggedFoodManager: User not authenticated")
+            print(" LoggedFoodManager: User not authenticated")
             errorMessage = "User not authenticated"
             return
         }
@@ -52,14 +52,14 @@ class LoggedFoodManager: ObservableObject {
                             return try self?.createLoggedFoodFromFirestoreData(foodData)
                         }
                         self?.loggedFoods = foods.sorted { $0.loggedAt > $1.loggedAt } // Most recent first
-                        print("🔥 LoggedFoodManager: Loaded \(foods.count) logged foods")
+                        print(" LoggedFoodManager: Loaded \(foods.count) logged foods")
                     } catch {
                         self?.errorMessage = "Failed to parse logged foods: \(error.localizedDescription)"
                     }
                 } else {
                     // No logged foods for today
                     self?.loggedFoods = []
-                    print("🔥 LoggedFoodManager: No logged foods found for today")
+                    print(" LoggedFoodManager: No logged foods found for today")
                 }
             }
         }

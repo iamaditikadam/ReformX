@@ -45,7 +45,7 @@ struct LoginView: View {
                 .ignoresSafeArea()
                 .onTapGesture {
                     // Dismiss keyboard when tapping on background
-                    print("🔘 Background tapped - dismissing keyboard")
+                    print("Background tapped - dismissing keyboard")
                     focusedField = nil
                 }
                 
@@ -214,7 +214,7 @@ struct LoginView: View {
                         
                         // Action button
                         Button(action: {
-                            print("🔘 BUTTON TAPPED - Starting authentication...")
+                            print("BUTTON TAPPED - Starting authentication...")
                             // Add haptic feedback
                             let impactFeedback = UIImpactFeedbackGenerator(style: .medium)
                             impactFeedback.impactOccurred()
@@ -255,7 +255,7 @@ struct LoginView: View {
                         
                         // Debug button (remove in production)
                         Button(action: {
-                            print("🧪 TEST BUTTON TAPPED - Starting Firestore test...")
+                            print("TEST BUTTON TAPPED - Starting Firestore test...")
                             testFirestoreConnection()
                         }) {
                             Text("Test Firestore Connection")
@@ -307,16 +307,16 @@ struct LoginView: View {
     
     // MARK: - Authentication Handler
     private func handleAuthentication() {
-        print("🔘 Create Account/Sign In button tapped!")
-        print("🔘 Email: '\(email)'")
-        print("🔘 Password: '\(password)'")
-        print("🔘 Confirm Password: '\(confirmPassword)'")
-        print("🔘 Register Mode: \(isRegisterMode)")
-        print("🔘 Is Loading: \(isLoading)")
+        print("Create Account/Sign In button tapped!")
+        print("Email: '\(email)'")
+        print("Password: '\(password)'")
+        print("Confirm Password: '\(confirmPassword)'")
+        print("Register Mode: \(isRegisterMode)")
+        print("Is Loading: \(isLoading)")
         
         // Basic validation
         guard !email.isEmpty else {
-            print("❌ Email is empty")
+            print("Email is empty")
             showAlert(message: "Please enter your email address")
             return
         }
@@ -387,18 +387,18 @@ struct LoginView: View {
     // MARK: - Debug Functions
     
     private func testFirestoreConnection() {
-        print("🧪 Test Firestore button tapped!")
-        print("🧪 Testing Firestore connection from LoginView...")
+        print("Test Firestore button tapped!")
+        print("Testing Firestore connection from LoginView...")
         authManager.checkFirebaseAuth()
         
         authManager.testFirestoreConnection { success, errorMessage in
-            print("🧪 Firestore test result: \(success)")
+            print("Firestore test result: \(success)")
             if success {
-                print("✅ Firestore connection successful!")
-                showAlert(message: "✅ Firestore connection successful!")
+                print("Firestore connection successful!")
+                showAlert(message: "Firestore connection successful!")
             } else {
-                print("❌ Firestore test failed: \(errorMessage ?? "Unknown error")")
-                showAlert(message: "❌ Firestore test failed: \(errorMessage ?? "Unknown error")")
+                print("Firestore test failed: \(errorMessage ?? "Unknown error")")
+                showAlert(message: "Firestore test failed: \(errorMessage ?? "Unknown error")")
             }
         }
     }

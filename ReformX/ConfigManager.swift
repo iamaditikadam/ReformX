@@ -67,10 +67,10 @@ final class ConfigManager {
             do {
                 let envContent = try String(contentsOfFile: envPath)
                 parseEnvironmentFile(content: envContent)
-                print("✅ ConfigManager: Environment variables loaded from bundle")
+                print("ConfigManager: Environment variables loaded from bundle")
                 return
             } catch {
-                print("❌ ConfigManager: Failed to load .env file from bundle: \(error)")
+                print("ConfigManager: Failed to load .env file from bundle: \(error)")
             }
         }
         
@@ -80,10 +80,10 @@ final class ConfigManager {
             do {
                 let envContent = try String(contentsOfFile: projectEnvPath)
                 parseEnvironmentFile(content: envContent)
-                print("✅ ConfigManager: Environment variables loaded from project directory")
+                print("ConfigManager: Environment variables loaded from project directory")
                 return
             } catch {
-                print("❌ ConfigManager: Failed to load .env file from project: \(error)")
+                print("ConfigManager: Failed to load .env file from project: \(error)")
             }
         }
         
@@ -103,7 +103,7 @@ final class ConfigManager {
         environmentVariables["FIREBASE_BUNDLE_ID"] = "com.test.ReformX"
         environmentVariables["AWS_API_BASE_URL"] = "https://qszvjw8gxd.execute-api.us-east-1.amazonaws.com/prod"
         environmentVariables["AWS_API_KEY"] = "¡MEuHEy0Fv0slHuFy06iRtJLzKM/4aLfeJB2OKSYPKg="
-        print("✅ ConfigManager: Fallback values set")
+        print("ConfigManager: Fallback values set")
     }
     
     /// Parses .env file content and extracts key-value pairs
@@ -246,21 +246,21 @@ final class ConfigManager {
         let missingKeys = requiredKeys.filter { !hasValue(for: $0) }
         
         if !missingKeys.isEmpty {
-            print("❌ ConfigManager: Missing required environment variables: \(missingKeys)")
+            print("ConfigManager: Missing required environment variables: \(missingKeys)")
             return false
         }
         
-        print("✅ ConfigManager: All required environment variables are present")
+        print("ConfigManager: All required environment variables are present")
         return true
     }
     
     /// Prints configuration status (for debugging - does not expose actual values)
     func printConfigurationStatus() {
-        print("🔧 ConfigManager Configuration Status:")
-        print("   - USDA API Key: \(hasValue(for: "USDA_API_KEY") ? "✅ Present" : "❌ Missing")")
-        print("   - Firebase API Key: \(hasValue(for: "FIREBASE_API_KEY") ? "✅ Present" : "❌ Missing")")
-        print("   - Firebase Project ID: \(hasValue(for: "FIREBASE_PROJECT_ID") ? "✅ Present" : "❌ Missing")")
-        print("   - Firebase Bundle ID: \(hasValue(for: "FIREBASE_BUNDLE_ID") ? "✅ Present" : "❌ Missing")")
-        print("   - AWS API Base URL: \(hasValue(for: "AWS_API_BASE_URL") ? "✅ Present" : "❌ Missing")")
+        print("ConfigManager Configuration Status:")
+        print("   - USDA API Key: \(hasValue(for: "USDA_API_KEY") ? "Present" : "Missing")")
+        print("   - Firebase API Key: \(hasValue(for: "FIREBASE_API_KEY") ? "Present" : "Missing")")
+        print("   - Firebase Project ID: \(hasValue(for: "FIREBASE_PROJECT_ID") ? "Present" : "Missing")")
+        print("   - Firebase Bundle ID: \(hasValue(for: "FIREBASE_BUNDLE_ID") ? "Present" : "Missing")")
+        print("   - AWS API Base URL: \(hasValue(for: "AWS_API_BASE_URL") ? "Present" : "Missing")")
     }
 }

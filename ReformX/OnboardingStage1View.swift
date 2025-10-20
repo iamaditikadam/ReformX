@@ -219,7 +219,7 @@ struct OnboardingStage1View: View {
                     
                     // Test button for debugging
                     Button("Test Navigation (Debug)") {
-                        print("🔥 Test navigation button pressed")
+                        print(" Test navigation button pressed")
                         navigateToStage2 = true
                     }
                     .padding(.horizontal, 24)
@@ -242,10 +242,10 @@ struct OnboardingStage1View: View {
             withAnimation {
                 isFormAnimated = true
             }
-            print("🔥 OnboardingStage1View appeared")
+            print(" OnboardingStage1View appeared")
         }
         .onChange(of: navigateToStage2) { newValue in
-            print("🔥 navigateToStage2 changed to: \(newValue)")
+            print(" navigateToStage2 changed to: \(newValue)")
         }
     }
     
@@ -279,13 +279,13 @@ struct OnboardingStage1View: View {
             DispatchQueue.main.async {
                 isLoading = false
                 
-                print("🔥 saveUserData completion: success=\(success), error=\(errorMessage ?? "none")")
+                print(" saveUserData completion: success=\(success), error=\(errorMessage ?? "none")")
                 
                 if success {
-                    print("🔥 Setting navigateToStage2 = true")
+                    print(" Setting navigateToStage2 = true")
                     navigateToStage2 = true
                 } else {
-                    print("🔥 Showing error alert: \(errorMessage ?? "Failed to save your information")")
+                    print(" Showing error alert: \(errorMessage ?? "Failed to save your information")")
                     showAlert(message: errorMessage ?? "Failed to save your information")
                 }
             }

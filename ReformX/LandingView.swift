@@ -177,20 +177,10 @@ struct OnboardingScreen: View {
             
             Spacer()
             
-            // Decorative illustration placeholder
-            RoundedRectangle(cornerRadius: 20)
-                .fill(accentColor.opacity(0.1))
+            Image(image)
+                .resizable()
+                .scaledToFit()
                 .frame(height: 200)
-                .overlay(
-                    VStack(spacing: 12) {
-                        Image(systemName: icon)
-                            .font(.system(size: 40, weight: .light))
-                            .foregroundColor(accentColor.opacity(0.6))
-                        Text("Illustration")
-                            .font(.system(size: 14, weight: .medium))
-                            .foregroundColor(accentColor.opacity(0.6))
-                    }
-                )
                 .padding(.horizontal, 40)
                 .opacity(animateText ? 1.0 : 0.0)
                 .offset(y: animateText ? 0 : 30)

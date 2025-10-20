@@ -171,7 +171,7 @@ struct HomeView: View {
     // Get goal calories from user profile
     var caloriesGoal: Int {
         let goal = dailyTrackingManager.getGoalCaloriesToday()
-        print("🔥 HomeView: caloriesGoal = \(goal)")
+        print(" HomeView: caloriesGoal = \(goal)")
         return goal
     }
     
@@ -529,7 +529,7 @@ struct HomeView: View {
     
     /// Refreshes all dashboard data from various sources
     private func refreshDashboardData() {
-        print("🔄 HomeView: Refreshing dashboard data...")
+        print(" HomeView: Refreshing dashboard data...")
         
         // Refresh logged foods
         loggedFoodManager.loadLoggedFoods()
@@ -540,7 +540,7 @@ struct HomeView: View {
         // Refresh user authentication data
         authManager.refreshUserData()
         
-        print("✅ HomeView: Dashboard data refresh initiated")
+        print("HomeView: Dashboard data refresh initiated")
     }
     
 }

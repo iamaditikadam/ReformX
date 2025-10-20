@@ -67,9 +67,9 @@ class DailyTrackingManager: ObservableObject {
             if let newGoalCalories = notification.userInfo?["newGoalCalories"] as? Int {
                 self?.updateGoalCalories(newGoalCalories: newGoalCalories) { success, error in
                     if success {
-                        print("✅ DailyTrackingManager: Updated today's goal calories to \(newGoalCalories)")
+                        print(" DailyTrackingManager: Updated today's goal calories to \(newGoalCalories)")
                     } else {
-                        print("❌ DailyTrackingManager: Failed to update goal calories: \(error ?? "Unknown error")")
+                        print(" DailyTrackingManager: Failed to update goal calories: \(error ?? "Unknown error")")
                     }
                 }
             }
@@ -86,16 +86,16 @@ class DailyTrackingManager: ObservableObject {
     func loadCurrentDay() {
         guard let uid = authManager.currentUser?.id,
               let user = authManager.currentUser else {
-            print("❌ DailyTrackingManager: User not authenticated")
+            print(" DailyTrackingManager: User not authenticated")
             errorMessage = "User not authenticated"
             return
         }
         
-        print("🔥 DailyTrackingManager: Loading current day for user: \(uid)")
-        print("🔥 DailyTrackingManager: User goal calories: \(user.goalCalories ?? -1)")
+        print(" DailyTrackingManager: Loading current day for user: \(uid)")
+        print(" DailyTrackingManager: User goal calories: \(user.goalCalories ?? -1)")
         
         guard let goalCalories = user.goalCalories else {
-            print("❌ DailyTrackingManager: No calorie goal set for user")
+            print(" DailyTrackingManager: No calorie goal set for user")
             errorMessage = "No calorie goal set. Please complete onboarding."
             return
         }
@@ -120,7 +120,7 @@ class DailyTrackingManager: ObservableObject {
                     do {
                         let dayTracking = try self?.createDailyTrackingFromFirestoreData(data, dateString: today, goalCalories: goalCalories)
                         self?.currentDay = dayTracking
-                        print("🔥 DailyTrackingManager: Loaded existing day with \(dayTracking?.totalCaloriesEaten ?? 0) calories consumed")
+                        print(" DailyTrackingManager: Loaded existing day with \(dayTracking?.totalCaloriesEaten ?? 0) calories consumed")
                     } catch {
                         self?.errorMessage = "Failed to parse daily tracking data: \(error.localizedDescription)"
                     }
@@ -155,7 +155,7 @@ class DailyTrackingManager: ObservableObject {
         saveDailyTracking(updatedDay) { [weak self] success, errorMessage in
             if success {
                 self?.currentDay = updatedDay
-                print("🔥 DailyTrackingManager: Added \(calories) calories. New total: \(newTotalCalories)")
+                print(" DailyTrackingManager: Added \(calories) calories. New total: \(newTotalCalories)")
             }
             completion(success, errorMessage)
         }
@@ -184,7 +184,7 @@ class DailyTrackingManager: ObservableObject {
         saveDailyTracking(updatedDay) { [weak self] success, errorMessage in
             if success {
                 self?.currentDay = updatedDay
-                print("🔥 DailyTrackingManager: Removed \(calories) calories. New total: \(newTotalCalories)")
+                print(" DailyTrackingManager: Removed \(calories) calories. New total: \(newTotalCalories)")
             }
             completion(success, errorMessage)
         }
@@ -211,7 +211,7 @@ class DailyTrackingManager: ObservableObject {
         saveDailyTracking(updatedDay) { [weak self] success, errorMessage in
             if success {
                 self?.currentDay = updatedDay
-                print("🔥 DailyTrackingManager: Set today's calories to \(calories)")
+                print(" DailyTrackingManager: Set today's calories to \(calories)")
             }
             completion(success, errorMessage)
         }
@@ -238,7 +238,7 @@ class DailyTrackingManager: ObservableObject {
         saveDailyTracking(updatedDay) { [weak self] success, errorMessage in
             if success {
                 self?.currentDay = updatedDay
-                print("🔥 DailyTrackingManager: Updated goal calories from \(currentDay.goalCalories) to \(newGoalCalories)")
+                print(" DailyTrackingManager: Updated goal calories from \(currentDay.goalCalories) to \(newGoalCalories)")
             }
             completion(success, errorMessage)
         }
@@ -293,12 +293,12 @@ class DailyTrackingManager: ObservableObject {
             updatedAt: today
         )
         
-        print("🔥 DailyTrackingManager: Creating new day with goal calories: \(goalCalories)")
+        print(" DailyTrackingManager: Creating new day with goal calories: \(goalCalories)")
         
         saveDailyTracking(newDay) { [weak self] success, errorMessage in
             if success {
                 self?.currentDay = newDay
-                print("🔥 DailyTrackingManager: New day created successfully")
+                print(" DailyTrackingManager: New day created successfully")
             } else {
                 self?.errorMessage = errorMessage
             }
@@ -388,13 +388,13 @@ extension DailyTrackingManager {
     func getGoalCaloriesToday() -> Int {
         // First try to get from current day tracking
         if let currentDay = currentDay {
-            print("🔥 DailyTrackingManager: Getting goal calories from current day: \(currentDay.goalCalories)")
+            print(" DailyTrackingManager: Getting goal calories from current day: \(currentDay.goalCalories)")
             return currentDay.goalCalories
         }
         
         // Fallback to user profile goal calories
         let userGoalCalories = authManager.currentUser?.goalCalories ?? 0
-        print("🔥 DailyTrackingManager: Getting goal calories from user profile: \(userGoalCalories)")
+        print(" DailyTrackingManager: Getting goal calories from user profile: \(userGoalCalories)")
         return userGoalCalories
     }
     

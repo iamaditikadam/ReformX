@@ -68,44 +68,44 @@ class LocalStorageManager: ObservableObject {
     // MARK: - Meal Plan Storage
     
     func saveMealPlan(_ mealPlan: MealPlanResponse) {
-        print("💾 LocalStorageManager: Attempting to save meal plan...")
-        print("💾 Meal plan ID: \(mealPlan.planId ?? "unknown")")
-        print("💾 Number of meals: \(mealPlan.meals.count)")
+        print(" LocalStorageManager: Attempting to save meal plan...")
+        print(" Meal plan ID: \(mealPlan.planId ?? "unknown")")
+        print(" Number of meals: \(mealPlan.meals.count)")
         
         do {
             let data = try JSONEncoder().encode(mealPlan)
             userDefaults.set(data, forKey: StorageKeys.currentMealPlan)
-            print("💾 Successfully saved current meal plan to UserDefaults")
+            print(" Successfully saved current meal plan to UserDefaults")
             
             // Also add to saved meal plans list
             var savedPlans = getSavedMealPlans()
             savedPlans.append(mealPlan)
             saveMealPlans(savedPlans)
-            print("💾 Successfully added to saved meal plans list")
+            print(" Successfully added to saved meal plans list")
             
-            print("✅ LocalStorageManager: Meal plan saved successfully!")
+            print(" LocalStorageManager: Meal plan saved successfully!")
         } catch {
-            print("❌ Failed to save meal plan: \(error)")
-            print("❌ Error details: \(error.localizedDescription)")
+            print(" Failed to save meal plan: \(error)")
+            print(" Error details: \(error.localizedDescription)")
         }
     }
     
     func getCurrentMealPlan() -> MealPlanResponse? {
-        print("💾 LocalStorageManager: Attempting to load current meal plan...")
+        print(" LocalStorageManager: Attempting to load current meal plan...")
         
         guard let data = userDefaults.data(forKey: StorageKeys.currentMealPlan) else {
-            print("💾 No current meal plan found in storage")
+            print(" No current meal plan found in storage")
             return nil
         }
         
         do {
             let mealPlan = try JSONDecoder().decode(MealPlanResponse.self, from: data)
-            print("💾 Successfully loaded current meal plan with ID: \(mealPlan.planId ?? "unknown")")
-            print("💾 Meal plan has \(mealPlan.meals.count) meals")
+            print(" Successfully loaded current meal plan with ID: \(mealPlan.planId ?? "unknown")")
+            print(" Meal plan has \(mealPlan.meals.count) meals")
             return mealPlan
         } catch {
-            print("❌ Failed to load current meal plan: \(error)")
-            print("❌ Error details: \(error.localizedDescription)")
+            print(" Failed to load current meal plan: \(error)")
+            print(" Error details: \(error.localizedDescription)")
             return nil
         }
     }
@@ -117,10 +117,10 @@ class LocalStorageManager: ObservableObject {
         
         do {
             let plans = try JSONDecoder().decode([MealPlanResponse].self, from: data)
-            print("💾 Loaded \(plans.count) saved meal plans")
+            print(" Loaded \(plans.count) saved meal plans")
             return plans
         } catch {
-            print("❌ Failed to load saved meal plans: \(error)")
+            print(" Failed to load saved meal plans: \(error)")
             return []
         }
     }
@@ -130,22 +130,22 @@ class LocalStorageManager: ObservableObject {
             let data = try JSONEncoder().encode(plans)
             userDefaults.set(data, forKey: StorageKeys.mealPlans)
         } catch {
-            print("❌ Failed to save meal plans list: \(error)")
+            print(" Failed to save meal plans list: \(error)")
         }
     }
     
     func clearCurrentMealPlan() {
         userDefaults.removeObject(forKey: StorageKeys.currentMealPlan)
-        print("💾 Cleared current meal plan")
+        print(" Cleared current meal plan")
     }
     
     // MARK: - Workout Plan Storage
     
     func saveWorkoutPlan(_ workout: WorkoutResponse, exercises: [WorkoutExercise]) {
-        print("💾 LocalStorageManager: Attempting to save workout plan...")
-        print("💾 Workout ID: \(workout.workoutId)")
-        print("💾 Workout type: \(workout.workoutType)")
-        print("💾 Number of exercises: \(exercises.count)")
+        print(" LocalStorageManager: Attempting to save workout plan...")
+        print(" Workout ID: \(workout.workoutId)")
+        print(" Workout type: \(workout.workoutType)")
+        print(" Number of exercises: \(exercises.count)")
         
         do {
             // Create a wrapper that includes the exercises with completion state
@@ -156,38 +156,38 @@ class LocalStorageManager: ObservableObject {
             
             let data = try JSONEncoder().encode(workoutWithState)
             userDefaults.set(data, forKey: StorageKeys.currentWorkoutPlan)
-            print("💾 Successfully saved current workout plan to UserDefaults")
+            print(" Successfully saved current workout plan to UserDefaults")
             
             // Also add to saved workout plans list
             var savedPlans = getSavedWorkoutPlans()
             savedPlans.append(workoutWithState)
             saveWorkoutPlans(savedPlans)
-            print("💾 Successfully added to saved workout plans list")
+            print(" Successfully added to saved workout plans list")
             
-            print("✅ LocalStorageManager: Workout plan saved successfully!")
+            print(" LocalStorageManager: Workout plan saved successfully!")
         } catch {
-            print("❌ Failed to save workout plan: \(error)")
-            print("❌ Error details: \(error.localizedDescription)")
+            print(" Failed to save workout plan: \(error)")
+            print(" Error details: \(error.localizedDescription)")
         }
     }
     
     func getCurrentWorkoutPlan() -> WorkoutWithState? {
-        print("💾 LocalStorageManager: Attempting to load current workout plan...")
+        print(" LocalStorageManager: Attempting to load current workout plan...")
         
         guard let data = userDefaults.data(forKey: StorageKeys.currentWorkoutPlan) else {
-            print("💾 No current workout plan found in storage")
+            print(" No current workout plan found in storage")
             return nil
         }
         
         do {
             let workoutWithState = try JSONDecoder().decode(WorkoutWithState.self, from: data)
-            print("💾 Successfully loaded current workout plan with ID: \(workoutWithState.workout.workoutId)")
-            print("💾 Workout type: \(workoutWithState.workout.workoutType)")
-            print("💾 Number of exercises: \(workoutWithState.exercises.count)")
+            print(" Successfully loaded current workout plan with ID: \(workoutWithState.workout.workoutId)")
+            print(" Workout type: \(workoutWithState.workout.workoutType)")
+            print(" Number of exercises: \(workoutWithState.exercises.count)")
             return workoutWithState
         } catch {
-            print("❌ Failed to load current workout plan: \(error)")
-            print("❌ Error details: \(error.localizedDescription)")
+            print(" Failed to load current workout plan: \(error)")
+            print(" Error details: \(error.localizedDescription)")
             return nil
         }
     }
@@ -199,10 +199,10 @@ class LocalStorageManager: ObservableObject {
         
         do {
             let plans = try JSONDecoder().decode([WorkoutWithState].self, from: data)
-            print("💾 Loaded \(plans.count) saved workout plans")
+            print(" Loaded \(plans.count) saved workout plans")
             return plans
         } catch {
-            print("❌ Failed to load saved workout plans: \(error)")
+            print(" Failed to load saved workout plans: \(error)")
             return []
         }
     }
@@ -212,13 +212,13 @@ class LocalStorageManager: ObservableObject {
             let data = try JSONEncoder().encode(plans)
             userDefaults.set(data, forKey: StorageKeys.workoutPlans)
         } catch {
-            print("❌ Failed to save workout plans list: \(error)")
+            print(" Failed to save workout plans list: \(error)")
         }
     }
     
     func clearCurrentWorkoutPlan() {
         userDefaults.removeObject(forKey: StorageKeys.currentWorkoutPlan)
-        print("💾 Cleared current workout plan")
+        print(" Cleared current workout plan")
     }
     
     // MARK: - General Storage Management
@@ -228,7 +228,7 @@ class LocalStorageManager: ObservableObject {
         userDefaults.removeObject(forKey: StorageKeys.workoutPlans)
         userDefaults.removeObject(forKey: StorageKeys.currentMealPlan)
         userDefaults.removeObject(forKey: StorageKeys.currentWorkoutPlan)
-        print("💾 Cleared all stored data")
+        print(" Cleared all stored data")
     }
     
     // MARK: - Widget Data Updates

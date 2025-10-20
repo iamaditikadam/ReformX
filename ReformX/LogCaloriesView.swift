@@ -378,7 +378,7 @@ struct LogCaloriesView: View {
     /// Logs the selected food to daily tracking
     private func logFoodToDailyTracking() {
         guard let selectedUSDAFood = selectedUSDAFood else {
-            print("❌ LogCaloriesView: No food selected")
+            print(" LogCaloriesView: No food selected")
             return
         }
 
@@ -400,7 +400,7 @@ struct LogCaloriesView: View {
 
         // Check if calories are valid
         guard loggedFood.calories > 0 else {
-            print("❌ LogCaloriesView: Invalid calorie calculation - calories = \(loggedFood.calories)")
+            print(" LogCaloriesView: Invalid calorie calculation - calories = \(loggedFood.calories)")
             return
         }
 
@@ -408,12 +408,12 @@ struct LogCaloriesView: View {
         loggedFoodManager.addLoggedFood(loggedFood) { success, error in
             DispatchQueue.main.async {
                 if success {
-                    print("✅ LogCaloriesView: Successfully logged \(loggedFood.calories) calories from \(selectedUSDAFood.description)")
+                    print(" LogCaloriesView: Successfully logged \(loggedFood.calories) calories from \(selectedUSDAFood.description)")
                     
                     // Also update daily tracking for compatibility
                     dailyTrackingManager.addCalories(loggedFood.calories) { success, error in
                         if success {
-                            print("✅ LogCaloriesView: Also updated daily tracking")
+                            print(" LogCaloriesView: Also updated daily tracking")
                         } else {
                             print("⚠️ LogCaloriesView: Failed to update daily tracking: \(error ?? "Unknown error")")
                         }
@@ -421,7 +421,7 @@ struct LogCaloriesView: View {
                     
                     showingSuccessAlert = true
                 } else {
-                    print("❌ LogCaloriesView: Failed to log food: \(error ?? "Unknown error")")
+                    print(" LogCaloriesView: Failed to log food: \(error ?? "Unknown error")")
                     // Show error alert if needed
                 }
             }

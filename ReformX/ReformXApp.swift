@@ -18,11 +18,11 @@ class AppDelegate: NSObject, UIApplicationDelegate {
         
         // Check if Firebase is properly configured
         if let app = FirebaseApp.app() {
-            print("🔥 Firebase successfully configured!")
-            print("📱 App name: \(app.name)")
-            print("🔧 App ID: \(app.options.googleAppID)")
+            print(" Firebase successfully configured!")
+            print(" App name: \(app.name)")
+            print(" App ID: \(app.options.googleAppID)")
         } else {
-            print("❌ Firebase configuration failed!")
+            print(" Firebase configuration failed!")
         }
         
         return true
@@ -64,10 +64,10 @@ struct ReformXApp: App {
     
     private func checkFirebaseConnection() {
         if let app = FirebaseApp.app() {
-            print("✅ Firebase is connected and ready!")
-            print("📱 Connected to: \(app.name)")
+            print(" Firebase is connected and ready!")
+            print(" Connected to: \(app.name)")
         } else {
-            print("⚠️ Firebase connection check: No app instance found")
+            print(" Firebase connection check: No app instance found")
         }
     }
 }

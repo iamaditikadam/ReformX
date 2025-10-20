@@ -381,14 +381,14 @@ extension CalorieCalculator {
      *   - userData: The input UserData used for calculation
      */
     static func printCalculationBreakdown(_ result: CalculationResult, userData: UserData) {
-        print("🔥 CALORIE CALCULATION BREAKDOWN")
-        print("🔥 User: \(userData.gender), \(result.age) years old")
-        print("🔥 Physical: \(userData.heightCm)cm, \(userData.weightKg)kg")
-        print("🔥 Activity: \(userData.activityLevel.displayName) (×\(userData.activityLevel.multiplier))")
-        print("🔥 Goal: \(userData.goal.displayName) (×\(userData.goal.calorieMultiplier))")
-        print("🔥 BMR: \(Int(result.bmr)) calories/day")
-        print("🔥 TDEE: \(Int(result.tdee)) calories/day")
-        print("🔥 Goal Calories: \(result.goalCalories) calories/day")
-        print("🔥 Validation: \(validateCalorieTarget(result.goalCalories) ? "✅ Valid" : "❌ Invalid")")
+        print(" CALORIE CALCULATION BREAKDOWN")
+        print(" User: \(userData.gender), \(result.age) years old")
+        print(" Physical: \(userData.heightCm)cm, \(userData.weightKg)kg")
+        print(" Activity: \(userData.activityLevel.displayName) (×\(userData.activityLevel.multiplier))")
+        print(" Goal: \(userData.goal.displayName) (×\(userData.goal.calorieMultiplier))")
+        print(" BMR: \(Int(result.bmr)) calories/day")
+        print("TDEE: \(Int(result.tdee)) calories/day")
+        print("Goal Calories: \(result.goalCalories) calories/day")
+        print("Validation: \(validateCalorieTarget(result.goalCalories) ? "Valid" : "Invalid")")
     }
 }

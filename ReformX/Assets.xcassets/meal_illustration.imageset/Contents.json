@@ -1,0 +1,21 @@
+{
+  "images" : [
+    {
+      "filename" : "20251021_0102_Colorful_Cooking_Illustration_remix_01k80yq6tjez7vhz8x5q10vy1k-removebg-preview.png",
+      "idiom" : "universal",
+      "scale" : "1x"
+    },
+    {
+      "idiom" : "universal",
+      "scale" : "2x"
+    },
+    {
+      "idiom" : "universal",
+      "scale" : "3x"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}

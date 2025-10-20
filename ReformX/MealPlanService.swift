@@ -299,7 +299,7 @@ extension MealPlanService {
             generatedAt: ISO8601DateFormatter().string(from: Date())
         )
         
-        print("✅ MealPlanService: Generated mock meal plan")
+        print("MealPlanService: Generated mock meal plan")
         return mockResponse
     }
 }

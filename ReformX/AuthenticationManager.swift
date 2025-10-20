@@ -165,7 +165,7 @@ class AuthenticationManager: ObservableObject {
     }
     
     func createUserWithPassword(email: String, password: String, completion: @escaping (Bool, String?) -> Void) {
-        print("🔥 createUserWithPassword called with email: \(email)")
+        print(" createUserWithPassword called with email: \(email)")
         Auth.auth().createUser(withEmail: email, password: password) { [weak self] result, error in
             DispatchQueue.main.async {
                 if let error = error {
@@ -207,7 +207,7 @@ class AuthenticationManager: ObservableObject {
             return
         }
         
-        print("🔥 Creating initial user profile for: \(email)")
+        print(" Creating initial user profile for: \(email)")
         
         let userData: [String: Any] = [
             "email": email,
@@ -224,19 +224,19 @@ class AuthenticationManager: ObservableObject {
             "updatedAt": Timestamp(date: Date())
         ]
         
-        print("🔥 Creating Firestore document for user: \(uid)")
-        print("🔥 User data: \(userData)")
+        print(" Creating Firestore document for user: \(uid)")
+        print(" User data: \(userData)")
         
         db.collection("users").document(uid).setData(userData) { [weak self] error in
             DispatchQueue.main.async {
                 if let error = error {
-                    print("❌ Firestore error: \(error.localizedDescription)")
-                    print("❌ Error code: \(error._code)")
-                    print("❌ Error domain: \(error._domain)")
-                    print("❌ Full error: \(error)")
+                    print(" Firestore error: \(error.localizedDescription)")
+                    print(" Error code: \(error._code)")
+                    print(" Error domain: \(error._domain)")
+                    print(" Full error: \(error)")
                     completion(false, "Failed to create user profile: \(error.localizedDescription)")
                 } else {
-                    print("✅ Firestore document created successfully")
+                    print(" Firestore document created successfully")
                     // Fetch the created user data
                     self?.fetchUserData(uid: uid) { success in
                         completion(success, success ? nil : "Failed to fetch user data")
@@ -248,7 +248,7 @@ class AuthenticationManager: ObservableObject {
     
     func saveUserData(stage1Data: [String: Any], completion: @escaping (Bool, String?) -> Void) {
         guard let uid = Auth.auth().currentUser?.uid else {
-            print("❌ saveUserData: No authenticated user")
+            print(" saveUserData: No authenticated user")
             completion(false, "No authenticated user")
             return
         }
@@ -256,19 +256,19 @@ class AuthenticationManager: ObservableObject {
         var userData = stage1Data
         userData["updatedAt"] = Timestamp(date: Date())
         
-        print("🔥 saveUserData: Saving stage 1 data for uid: \(uid)")
-        print("🔥 saveUserData: Data to save: \(userData)")
+        print(" saveUserData: Saving stage 1 data for uid: \(uid)")
+        print(" saveUserData: Data to save: \(userData)")
         
         db.collection("users").document(uid).setData(userData, merge: true) { error in
             DispatchQueue.main.async {
                 if let error = error {
-                    print("❌ saveUserData: Firestore error: \(error.localizedDescription)")
+                    print(" saveUserData: Firestore error: \(error.localizedDescription)")
                     completion(false, error.localizedDescription)
                 } else {
-                    print("✅ saveUserData: Stage 1 data saved successfully, refreshing user data")
+                    print(" saveUserData: Stage 1 data saved successfully, refreshing user data")
                     // Refresh user data
                     self.fetchUserData(uid: uid) { success in
-                        print("🔥 saveUserData: fetchUserData completion: success=\(success)")
+                        print(" saveUserData: fetchUserData completion: success=\(success)")
                         completion(success, success ? nil : "Failed to refresh user data")
                     }
                 }
@@ -278,7 +278,7 @@ class AuthenticationManager: ObservableObject {
     
     func saveUserData(stage2Data: [String: Any], completion: @escaping (Bool, String?) -> Void) {
         guard let uid = Auth.auth().currentUser?.uid else {
-            print("❌ saveUserData: No authenticated user")
+            print(" saveUserData: No authenticated user")
             completion(false, "No authenticated user")
             return
         }
@@ -286,8 +286,8 @@ class AuthenticationManager: ObservableObject {
         var userData = stage2Data
         userData["updatedAt"] = Timestamp(date: Date())
         
-        print("🔥 saveUserData: Saving stage 2 data for uid: \(uid)")
-        print("🔥 saveUserData: Data to save: \(userData)")
+        print(" saveUserData: Saving stage 2 data for uid: \(uid)")
+        print(" saveUserData: Data to save: \(userData)")
         
         // Check if this update includes data that affects calorie calculation
         let affectsCalorieCalculation = userData["heightCm"] != nil || 
@@ -296,26 +296,26 @@ class AuthenticationManager: ObservableObject {
                                        userData["goal"] != nil
         
         if affectsCalorieCalculation {
-            print("🔥 saveUserData: Stage 2 data affects calorie calculation, will recalculate")
+            print(" saveUserData: Stage 2 data affects calorie calculation, will recalculate")
         }
         
         db.collection("users").document(uid).setData(userData, merge: true) { error in
             DispatchQueue.main.async {
                 if let error = error {
-                    print("❌ saveUserData: Firestore error: \(error.localizedDescription)")
+                    print(" saveUserData: Firestore error: \(error.localizedDescription)")
                     completion(false, error.localizedDescription)
                 } else {
-                    print("✅ saveUserData: Stage 2 data saved successfully")
+                    print(" saveUserData: Stage 2 data saved successfully")
                     
                     // If this affects calorie calculation, recalculate goal calories
                     if affectsCalorieCalculation {
-                        print("🔥 saveUserData: Recalculating goal calories after stage 2 update")
+                        print(" saveUserData: Recalculating goal calories after stage 2 update")
                         self.recalculateAndUpdateGoalCalories { success, errorMessage in
                             if success {
-                                print("✅ saveUserData: Goal calories recalculated successfully")
+                                print(" saveUserData: Goal calories recalculated successfully")
                                 completion(true, nil)
                             } else {
-                                print("❌ saveUserData: Failed to recalculate goal calories: \(errorMessage ?? "Unknown error")")
+                                print(" saveUserData: Failed to recalculate goal calories: \(errorMessage ?? "Unknown error")")
                                 completion(false, errorMessage)
                             }
                         }
@@ -343,11 +343,11 @@ class AuthenticationManager: ObservableObject {
             userData["onboardingCompleted"] = true
             userData["updatedAt"] = Timestamp(date: Date())
             
-            print("🔥 AuthenticationManager: Saving onboarding data:")
-            print("📊 Goal Calories: \(calculatedGoalCalories)")
-            print("📊 Dietary Requirements: \(stage2Data["dietaryRequirements"] ?? "nil")")
-            print("📊 Goal: \(stage2Data["goal"] ?? "nil")")
-            print("📊 Activity Level: \(stage2Data["activityLevel"] ?? "nil")")
+            print(" AuthenticationManager: Saving onboarding data:")
+            print(" Goal Calories: \(calculatedGoalCalories)")
+            print(" Dietary Requirements: \(stage2Data["dietaryRequirements"] ?? "nil")")
+            print(" Goal: \(stage2Data["goal"] ?? "nil")")
+            print(" Activity Level: \(stage2Data["activityLevel"] ?? "nil")")
             
             db.collection("users").document(uid).setData(userData, merge: true) { error in
                 DispatchQueue.main.async {
@@ -369,7 +369,7 @@ class AuthenticationManager: ObservableObject {
     private func calculateGoalCalories(from stage2Data: [String: Any]) -> Int? {
         // Get current user data for stage 1 information
         guard let currentUser = currentUser else {
-            print("❌ No current user for calorie calculation")
+            print(" No current user for calorie calculation")
             return nil
         }
         
@@ -381,7 +381,7 @@ class AuthenticationManager: ObservableObject {
               let gender = currentUser.gender,
               let activityLevel = CalorieCalculator.activityLevel(from: activityLevelString),
               let goal = CalorieCalculator.goal(from: goalString) else {
-            print("❌ Missing required data for calorie calculation")
+            print(" Missing required data for calorie calculation")
             return nil
         }
         
@@ -389,7 +389,7 @@ class AuthenticationManager: ObservableObject {
         let dateFormatter = DateFormatter()
         dateFormatter.dateFormat = "yyyy-MM-dd"
         guard let dateOfBirth = dateFormatter.date(from: currentUser.dob) else {
-            print("❌ Invalid date of birth format: \(currentUser.dob)")
+            print(" Invalid date of birth format: \(currentUser.dob)")
             return nil
         }
         
@@ -411,7 +411,7 @@ class AuthenticationManager: ObservableObject {
         
         // Validate the result
         guard CalorieCalculator.validateCalorieTarget(result.goalCalories) else {
-            print("❌ Calculated calorie target is outside valid range: \(result.goalCalories)")
+            print(" Calculated calorie target is outside valid range: \(result.goalCalories)")
             return nil
         }
         
@@ -431,8 +431,8 @@ class AuthenticationManager: ObservableObject {
     // MARK: - Debug Methods
     
     func testFirestoreConnection(completion: @escaping (Bool, String?) -> Void) {
-        print("🧪 Testing Firestore connection...")
-        print("🧪 Firestore database instance: \(db)")
+        print(" Testing Firestore connection...")
+        print(" Firestore database instance: \(db)")
         
         // Test with a simple write operation
         let testData: [String: Any] = [
@@ -443,10 +443,10 @@ class AuthenticationManager: ObservableObject {
         db.collection("test").document("connection").setData(testData) { error in
             DispatchQueue.main.async {
                 if let error = error {
-                    print("❌ Firestore test failed: \(error.localizedDescription)")
+                    print(" Firestore test failed: \(error.localizedDescription)")
                     completion(false, "Firestore test failed: \(error.localizedDescription)")
                 } else {
-                    print("✅ Firestore connection test successful")
+                    print(" Firestore connection test successful")
                     completion(true, nil)
                 }
             }
@@ -454,25 +454,25 @@ class AuthenticationManager: ObservableObject {
     }
     
     func checkFirebaseAuth() {
-        print("🔍 Checking Firebase Auth status...")
-        print("🔍 Current user: \(Auth.auth().currentUser?.uid ?? "nil")")
-        print("🔍 Is authenticated: \(isAuthenticated)")
-        print("🔍 Auth state: \(Auth.auth().currentUser != nil ? "Authenticated" : "Not authenticated")")
+        print(" Checking Firebase Auth status...")
+        print(" Current user: \(Auth.auth().currentUser?.uid ?? "nil")")
+        print(" Is authenticated: \(isAuthenticated)")
+        print(" Auth state: \(Auth.auth().currentUser != nil ? "Authenticated" : "Not authenticated")")
     }
     
     /// Manually refresh user data from Firestore
     func refreshUserData() {
         guard let uid = Auth.auth().currentUser?.uid else {
-            print("❌ Cannot refresh user data: No authenticated user")
+            print(" Cannot refresh user data: No authenticated user")
             return
         }
         
-        print("🔥 Manually refreshing user data for uid: \(uid)")
+        print(" Manually refreshing user data for uid: \(uid)")
         fetchUserData(uid: uid) { success in
             if success {
-                print("✅ User data refreshed successfully")
+                print(" User data refreshed successfully")
             } else {
-                print("❌ Failed to refresh user data")
+                print(" Failed to refresh user data")
             }
         }
     }
@@ -533,7 +533,7 @@ class AuthenticationManager: ObservableObject {
             "updatedAt": Timestamp(date: Date())
         ]
         
-        print("🔥 Updating goal calories from \(user.goalCalories ?? -1) to \(result.goalCalories)")
+        print(" Updating goal calories from \(user.goalCalories ?? -1) to \(result.goalCalories)")
         
         db.collection("users").document(uid).setData(updateData, merge: true) { [weak self] error in
             DispatchQueue.main.async {
@@ -579,7 +579,7 @@ class AuthenticationManager: ObservableObject {
                 do {
                     // Convert Firestore data to User object
                     let user = try self?.createUserFromFirestoreData(data: data, id: uid)
-                    print("🔥 fetchUserData: Retrieved user with goalCalories: \(user?.goalCalories ?? -1)")
+                    print(" fetchUserData: Retrieved user with goalCalories: \(user?.goalCalories ?? -1)")
                     self?.currentUser = user
                     self?.isAuthenticated = true
                     completion?(true)
@@ -615,15 +615,15 @@ class AuthenticationManager: ObservableObject {
             goal: data["goal"] as? String,
             dietaryRequirements: {
                 let requirements = data["dietaryRequirements"]
-                print("🔍 AuthenticationManager: Raw dietaryRequirements from Firestore: \(requirements ?? "nil")")
+                print(" AuthenticationManager: Raw dietaryRequirements from Firestore: \(requirements ?? "nil")")
                 if let array = requirements as? [String] {
-                    print("🔍 AuthenticationManager: Parsed as array: \(array)")
+                    print(" AuthenticationManager: Parsed as array: \(array)")
                     return array
                 } else if let string = requirements as? String {
-                    print("🔍 AuthenticationManager: Parsed as string, converting to array: \([string])")
+                    print(" AuthenticationManager: Parsed as string, converting to array: \([string])")
                     return [string]
                 } else {
-                    print("🔍 AuthenticationManager: Could not parse dietaryRequirements")
+                    print(" AuthenticationManager: Could not parse dietaryRequirements")
                     return nil
                 }
             }(),

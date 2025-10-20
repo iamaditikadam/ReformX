@@ -50,7 +50,7 @@ class USDAFoodService: ObservableObject {
 
         // Check cache first
         if let (timestamp, cachedFoods) = searchCache[query], Date().timeIntervalSince(timestamp) < cacheDuration {
-            print("✅ USDAFoodService: Serving '\(query)' from cache.")
+            print("USDAFoodService: Serving '\(query)' from cache.")
             searchState = cachedFoods.isEmpty ? .empty : .loaded(cachedFoods)
             isLoading = false
             return
@@ -64,7 +64,7 @@ class USDAFoodService: ObservableObject {
         print("🔍 USDAFoodService: Making request to: \(fullURL)")
         
         guard let url = URL(string: fullURL) else {
-            print("❌ USDAFoodService: Invalid URL constructed")
+            print("USDAFoodService: Invalid URL constructed")
             searchState = .error("Invalid URL")
             isLoading = false
             return
@@ -81,7 +81,7 @@ class USDAFoodService: ObservableObject {
                     print("🔍 USDA API Response Status: \(httpResponse.statusCode)")
                     if httpResponse.statusCode != 200 {
                         let responseString = String(data: data, encoding: .utf8) ?? "No response body"
-                        print("❌ Error Response: \(responseString)")
+                        print("Error Response: \(responseString)")
                     }
                 }
                 
@@ -112,11 +112,11 @@ class USDAFoodService: ObservableObject {
             } catch {
                 if Task.isCancelled { return }
                 DispatchQueue.main.async {
-                    print("❌ USDA API Error: \(error)")
-                    print("❌ Error details: \(error)")
+                    print("USDA API Error: \(error)")
+                    print("Error details: \(error)")
                     if let urlError = error as? URLError {
-                        print("❌ URLError code: \(urlError.code.rawValue)")
-                        print("❌ URLError description: \(urlError.localizedDescription)")
+                        print("URLError code: \(urlError.code.rawValue)")
+                        print("URLError description: \(urlError.localizedDescription)")
                     }
                     self.searchState = .error("Failed to fetch foods: \(error.localizedDescription)")
                     self.isLoading = false
