@@ -16,7 +16,7 @@ struct BasicTestCases {
     @Test("App Initialization")
     func testAppInitialization() async throws {
         let authManager = AuthenticationManager.shared
-        #expect(authManager != nil)
+        #expect(type(of: authManager) == AuthenticationManager.self)
     }
     
     /// Test Case 2: Basic data structure
@@ -29,7 +29,8 @@ struct BasicTestCases {
             allergens: [],
             dislikes: [],
             mealsPerDay: 3,
-            date: "2025-10-17"
+            date: "2025-10-17",
+            variationSeed: nil
         )
         
         #expect(request.goalCalories == 2000)
@@ -40,7 +41,7 @@ struct BasicTestCases {
     @Test("Storage Manager")
     func testStorageManager() async throws {
         let storageManager = LocalStorageManager.shared
-        #expect(storageManager != nil)
+        #expect(type(of: storageManager) == LocalStorageManager.self)
     }
     
     /// Test Case 4: Workout request
@@ -54,6 +55,6 @@ struct BasicTestCases {
     @Test("Daily Tracking")
     func testDailyTracking() async throws {
         let tracker = DailyTrackingManager()
-        #expect(tracker != nil)
+        #expect(type(of: tracker) == DailyTrackingManager.self)
     }
 }

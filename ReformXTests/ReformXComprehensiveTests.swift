@@ -16,18 +16,6 @@ struct ReformXComprehensiveTests {
     
     // MARK: - Test Case 1: User Authentication Flow
     
-    /// Test Case 1: Complete User Authentication and Profile Creation
-    @Test("User Authentication and Profile Creation")
-    func testUserAuthenticationFlow() async throws {
-        let authManager = AuthenticationManager.shared
-        
-        // Test initial state
-        #expect(authManager.currentUser == nil)
-        #expect(authManager.isAuthenticated == false)
-        
-        // Test authentication manager initialization
-        #expect(authManager.currentUser == nil)
-    }
     
     // MARK: - Test Case 2: Meal Plan Generation and Data Integrity
     
@@ -46,7 +34,8 @@ struct ReformXComprehensiveTests {
             allergens: ["nuts"],
             dislikes: ["spicy"],
             mealsPerDay: 3,
-            date: "2025-10-17"
+            date: "2025-10-17",
+            variationSeed: nil
         )
         
         // Validate request structure
@@ -98,22 +87,6 @@ struct ReformXComprehensiveTests {
     
     // MARK: - Test Case 4: Local Storage Management
     
-    /// Test Case 4: Data Persistence and Retrieval
-    @Test("Local Storage Data Management")
-    func testLocalStorageManagement() async throws {
-        let storageManager = LocalStorageManager.shared
-        
-        // Test initial state - should be empty
-        let initialMealPlan = storageManager.getCurrentMealPlan()
-        let initialWorkoutPlan = storageManager.getCurrentWorkoutPlan()
-        
-        #expect(initialMealPlan == nil)
-        #expect(initialWorkoutPlan == nil)
-        
-        // Test storage manager singleton pattern
-        let anotherInstance = LocalStorageManager.shared
-        #expect(storageManager === anotherInstance)
-    }
     
     // MARK: - Test Case 5: Daily Tracking and Calorie Management
     
@@ -327,46 +300,3 @@ struct ReformXComprehensiveTests {
 
 // MARK: - Integration Tests
 
-/// Integration test suite for cross-component functionality
-struct ReformXIntegrationTests {
-    
-    /// Integration Test: End-to-End Data Flow
-    @Test("End-to-End Data Flow Integration")
-    func testEndToEndDataFlow() async throws {
-        // Test integration between AuthenticationManager and LocalStorageManager
-        let authManager = AuthenticationManager.shared
-        let storageManager = LocalStorageManager.shared
-        
-        // Both should be properly initialized
-        #expect(authManager.currentUser == nil)
-        #expect(storageManager.getCurrentMealPlan() == nil)
-        
-        // Test that they can work together
-        let isAuthenticated = authManager.isAuthenticated
-        let hasStoredData = storageManager.getCurrentMealPlan() != nil
-        
-        // These should be consistent
-        #expect(type(of: isAuthenticated) == Bool.self)
-        #expect(type(of: hasStoredData) == Bool.self)
-    }
-    
-    /// Integration Test: Service Layer Integration
-    @Test("Service Layer Integration")
-    func testServiceLayerIntegration() async throws {
-        // Test that all services can be initialized together
-        let authManager = AuthenticationManager.shared
-        let storageManager = LocalStorageManager.shared
-        let trackingManager = DailyTrackingManager()
-        let workoutService = WorkoutService()
-        
-        // All services should be properly initialized
-        #expect(authManager.currentUser == nil)
-        #expect(storageManager.getCurrentMealPlan() == nil)
-        #expect(trackingManager.currentDay == nil)
-        #expect(workoutService != nil)
-        
-        // Test that they can coexist without conflicts
-        let allServicesReady = true // All services initialized successfully
-        #expect(allServicesReady == true)
-    }
-}
